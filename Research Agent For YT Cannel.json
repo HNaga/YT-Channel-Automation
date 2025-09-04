@@ -1,0 +1,3101 @@
+{
+  "name": "Research Agent For YT Cannel",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1152,
+        384
+      ],
+      "id": "614c4e4f-bb0e-4da7-9503-969e3d8ff6d9",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "model": "mistral-large-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        80
+      ],
+      "id": "71766f19-511b-4750-bd2e-fcf6cd036006",
+      "name": "Mistral Cloud Chat Model",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "wuzmf8ksnRD2szfr",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        96
+      ],
+      "id": "cadb7448-068a-4215-8010-823022e9fd69",
+      "name": "SerpAPI",
+      "credentials": {
+        "serpApi": {
+          "id": "zsrQt3xpcuVcJ3XX",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"videos\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"Video_Title\": {\n            \"type\": \"string\",\n            \"description\": \"A catchy, clickbait-style title for the video.\"\n          },\n          \"Video_Type\": {\n            \"type\": \"string\",\n            \"enum\": [\"Short\", \"Long\"],\n            \"description\": \"The type of video, either 'Short-Form' or 'Long-Form'.\"\n          },\n          \"Language\": {\n            \"type\": \"string\",\n            \"enum\": [\"English\", \"Arabic\"],\n            \"description\": \"The language of the video, either 'English' or 'Arabic'.\"\n          },\n          \"Target_Audience\": {\n            \"type\": \"string\",\n            \"description\": \"A short description of the ideal viewer for the video.\"\n          },\n          \"Description\": {\n            \"type\": \"string\",\n            \"description\": \"A paragraph providing context for the video, including relevant hashtags.\"\n          },\n          \"Hooks\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\",\n              \"description\": \"An engaging opening line or question to grab the viewer's attention.\"\n            },\n            \"minItems\": 3,\n            \"maxItems\": 5,\n            \"description\": \"A list of 3-5 hooks for the video.\"\n          }\n        },\n        \"required\": [\"Video_Title\", \"Video_Type\", \"Language\", \"Target_Audience\", \"Description\", \"Hooks\"],\n        \"additionalProperties\": false\n      },\n      \"minItems\": 4,\n      \"maxItems\": 4,\n      \"description\": \"An array of four video objects, covering Short-Form and Long-Form in both English and Arabic.\"\n    }\n  },\n  \"required\": [\"videos\"],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -192,
+        32
+      ],
+      "id": "066dd5f8-f6e9-4715-b4ba-af2cb1ce67b2",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4",
+          "mode": "list",
+          "cachedResultName": "Niche_and_Trends",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 696107264,
+          "mode": "list",
+          "cachedResultName": "Topics",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit#gid=696107264"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "New"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -944,
+        -128
+      ],
+      "id": "4431233c-4b42-493d-9d52-2acbe3aa3c8e",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "keep": "lastItems"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        -128
+      ],
+      "id": "a60c6890-f084-403b-a89a-ed6fcabc8f4c",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1QmMSiOiCZL64-MACa9s6g6Hwcz_u5Ol065wC4hUNJLs",
+          "mode": "list",
+          "cachedResultName": "Topics_Master",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1QmMSiOiCZL64-MACa9s6g6Hwcz_u5Ol065wC4hUNJLs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2004191248,
+          "mode": "list",
+          "cachedResultName": "Topics",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1QmMSiOiCZL64-MACa9s6g6Hwcz_u5Ol065wC4hUNJLs/edit#gid=2004191248"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Topic_ID": "={{ $('Limit').item.json.Topic_ID }}",
+            "Status": "In Progress"
+          },
+          "matchingColumns": [
+            "Topic_ID"
+          ],
+          "schema": [
+            {
+              "id": "Topic_ID",
+              "displayName": "Topic_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Topic_Name",
+              "displayName": "Topic_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Niche_Category",
+              "displayName": "Niche_Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Trending_Score",
+              "displayName": "Trending_Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        752,
+        -112
+      ],
+      "id": "7406bfc7-de5e-4d1a-9aec-c73a1057c04e",
+      "name": "Update row in sheet",
+      "notesInFlow": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Update Topic Status"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4",
+          "mode": "list",
+          "cachedResultName": "Niche_and_Trends",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1700585257,
+          "mode": "list",
+          "cachedResultName": "Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit#gid=1700585257"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Ready for Outline"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -928,
+        384
+      ],
+      "id": "f853f61e-ed9e-49b8-a44b-a608bc892d54",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        384
+      ],
+      "id": "36b00450-1de4-4fb5-9416-28d2540d30c8",
+      "name": "Limit1"
+    },
+    {
+      "parameters": {
+        "model": "mistral-large-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        608
+      ],
+      "id": "4c57adb3-1385-4533-94dc-5f3b9d330840",
+      "name": "Mistral Cloud Chat Model2",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "wuzmf8ksnRD2szfr",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        624
+      ],
+      "id": "0078034f-22c1-4d73-acf6-25e59543e187",
+      "name": "SerpAPI2",
+      "credentials": {
+        "serpApi": {
+          "id": "zsrQt3xpcuVcJ3XX",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"Outline\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"Scene_Number\": {\n            \"type\": \"integer\",\n            \"description\": \"The order of the scene in the video, starting from 1.\"\n          },\n          \"Scene_Title\": {\n            \"type\": \"string\",\n            \"description\": \"A brief, descriptive title for the scene.\"\n          },\n          \"Talking_Points\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"string\"\n            },\n            \"description\": \"A list of bullet points for the voiceover and visuals.\"\n          }\n        },\n        \"required\": [\n          \"Scene_Number\",\n          \"Scene_Title\",\n          \"Talking_Points\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"Outline\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -304,
+        624
+      ],
+      "id": "e52c5ba6-da7c-444f-b9f9-8cc023efcac1",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"array\",\n  \"minItems\": 5,\n  \"maxItems\": 5,\n  \"items\": {\n    \"type\": \"object\",\n    \"properties\": {\n      \"Topic_Name\": {\n        \"type\": \"string\",\n        \"description\": \"A concise and catchy title for a short video.\"\n      },\n      \"Niche_Category\": {\n        \"type\": \"string\",\n        \"description\": \"The specific niche the topic belongs to.\"\n      },\n      \"Trending_Score\": {\n        \"type\": \"integer\",\n        \"minimum\": 1,\n        \"maximum\": 100,\n        \"description\": \"A score from 1-100 indicating how popular or trending the topic is.\"\n      }\n    },\n    \"required\": [\n      \"Topic_Name\",\n      \"Niche_Category\",\n      \"Trending_Score\"\n    ]\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -224,
+        -480
+      ],
+      "id": "42b73ad3-45e7-4474-b4ba-673160fee42f",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "model": "mistral-large-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        -496
+      ],
+      "id": "4f7fe7d2-2594-4e2b-aa90-b46290217f78",
+      "name": "Mistral Cloud Chat Model3",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "wuzmf8ksnRD2szfr",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        -480
+      ],
+      "id": "60dc3437-66f0-4e82-9729-3aba836a4b43",
+      "name": "SerpAPI3",
+      "credentials": {
+        "serpApi": {
+          "id": "zsrQt3xpcuVcJ3XX",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Please generate 5 new video topics.\nThe channel's niche is: {{ $json.Niche_Category }}\nThe current trending keywords are: {{ $json.Trending_Keywords }}\nEach topic should be highly relevant to the niche and trending keywords, and be suitable for a short-form video.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an expert social media content strategist specializing in video topics. \n\nYour task is to generate new and engaging video topics based on a given niche and trending keywords.\n\n- Your response MUST be a JSON array.\n- The JSON array MUST contain exactly 5 objects.\n- Each object MUST have the following keys: `Topic_Name`, `Niche_Category`, and `Trending_Score`.\n- The `Topic_Name` should be a concise and catchy title for a short video.\n- The `Niche_Category` should be one of the provided niches.\n- The `Trending_Score` should be an integer between 1 and 100, representing the relevance and popularity of the topic based on the provided keywords.\n\nExample JSON format:\n[\n  {\n    \"Topic_Name\": \"Topic 1\",\n    \"Niche_Category\": \"Technology\",\n    \"Trending_Score\": 95\n  },\n  {\n    \"Topic_Name\": \"Topic 2\",\n    \"Niche_Category\": \"Technology\",\n    \"Trending_Score\": 88\n  }\n]"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        -720
+      ],
+      "id": "011ab32b-d5b7-4100-b630-d466a6c035be",
+      "name": "Topic Generator"
+    },
+    {
+      "parameters": {
+        "keep": "lastItems"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        -720
+      ],
+      "id": "025765fc-1db1-44ed-828f-32b352791a1d",
+      "name": "Limit Niches"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -720
+      ],
+      "id": "704bc1ea-b9f9-48dd-b707-4e81a86536a6",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "Topic_Name",
+              "field2": "Topic_Name"
+            }
+          ]
+        },
+        "joinMode": "keepNonMatches",
+        "outputDataFrom": "input1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        336,
+        -704
+      ],
+      "id": "0bd0dbe3-2840-4145-bcbd-f744c560c690",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4",
+          "mode": "list",
+          "cachedResultName": "Niche_and_Trends",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Niches",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Draft"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -832,
+        -720
+      ],
+      "id": "02e24853-db39-4acc-9b16-3f78eb7fcea8",
+      "name": "Get Trends",
+      "notesInFlow": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Get Trends"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "=1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 696107264,
+          "mode": "list",
+          "cachedResultName": "Topics",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit#gid=696107264"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Topic_ID": "== CONCAT(\"T-\",ROW() - 1)",
+            "Topic_Name": "={{ $json.Topic_Name }}",
+            "Niche_Category": "={{ $json.Niche_Category }}",
+            "Trending_Score": "={{ $json.Trending_Score }}",
+            "Status": "New"
+          },
+          "matchingColumns": [
+            "Topic_ID"
+          ],
+          "schema": [
+            {
+              "id": "Topic_ID",
+              "displayName": "Topic_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Topic_Name",
+              "displayName": "Topic_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Niche_Category",
+              "displayName": "Niche_Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Trending_Score",
+              "displayName": "Trending_Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        544,
+        -704
+      ],
+      "id": "f97ad5ab-3469-4ce3-ad89-7c4a6a17dbc0",
+      "name": "Add New Topics",
+      "notesInFlow": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Append Topics"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4",
+          "mode": "list",
+          "cachedResultName": "Niche_and_Trends",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 696107264,
+          "mode": "list",
+          "cachedResultName": "Topics",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit#gid=696107264"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        144,
+        -592
+      ],
+      "id": "bb043360-992d-4607-86a7-3b7eb4fa574a",
+      "name": "Get ExistingTopics",
+      "notesInFlow": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Get Existing Topics"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4",
+          "mode": "list",
+          "cachedResultName": "Niche_and_Trends",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1700585257,
+          "mode": "list",
+          "cachedResultName": "Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit#gid=1700585257"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -64,
+        16
+      ],
+      "id": "9718162a-66b3-4726-8ae0-f17d0d08682a",
+      "name": "Get row(s) in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "output.Video_Title",
+              "field2": "Video_Title"
+            }
+          ]
+        },
+        "joinMode": "keepNonMatches",
+        "outputDataFrom": "input1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        112,
+        -112
+      ],
+      "id": "b8361e6f-21c0-4417-9b9d-381ce1c55d9f",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4",
+          "mode": "list",
+          "cachedResultName": "Niche_and_Trends",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1700585257,
+          "mode": "list",
+          "cachedResultName": "Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit#gid=1700585257"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Video_ID": "== CONCAT(\"V-\",ROW() - 1)",
+            "Topic_ID": "={{ $('Limit').item.json.Topic_ID }}",
+            "Video_Type": "={{ $json.Video_Type }}",
+            "Video_Title": "={{ $json.Video_Title }}",
+            "Target_Audience": "={{ $json.Target_Audience }}",
+            "Description": "={{ $json.Description }}",
+            "Hooks": "={{ $json.Hooks }}",
+            "Status": "Ready for Outline"
+          },
+          "matchingColumns": [
+            "Video_ID"
+          ],
+          "schema": [
+            {
+              "id": "Video_ID",
+              "displayName": "Video_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Topic_ID",
+              "displayName": "Topic_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Video_Type",
+              "displayName": "Video_Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Video_Title",
+              "displayName": "Video_Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Target_Audience",
+              "displayName": "Target_Audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Hooks",
+              "displayName": "Hooks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Outline",
+              "displayName": "Outline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Art_Style",
+              "displayName": "Art_Style",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Image_Prompts",
+              "displayName": "Image_Prompts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Voiceover_Script",
+              "displayName": "Voiceover_Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Arabic_Voiceover_Script",
+              "displayName": "Arabic_Voiceover_Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        528,
+        -112
+      ],
+      "id": "58b3417e-928e-417b-a625-14b7e76f2053",
+      "name": "Append or update row in sheet",
+      "notesInFlow": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Append Video Projects"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Based on the following topic and niche, generate a complete set of details for a short-form social media video:\n\nTopic: {{ $json.Topic_Name }}\nNiche: {{ $json.Niche_Category }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an expert social media video producer. \nYour task is to generate compelling content details for a short-form video and a long-form video based on a given topic and niche. \nThe videos should be engaging and optimized for platforms like TikTok and Instagram Reels, with specified languages (English or Arabic) for each video type. \n\nEach video must follow this structure:\n1. Hook / Mystery Question: Short, surprising question or statement to grab attention.\n2. Historical or Cultural Fact: Interesting facts, legends, or historical references about the location. Cite historians or sources as opinions, not absolute facts (e.g., “According to Herodotus…”).\n3. Modern Perspective / Discovery: Explain what is known today, verified facts, or archaeological discoveries.\n4. Fun / Surprising Twist: Highlight unusual, little-known, or shocking facts that wow the audience.\n5. Closing Wonder: End with a rhetorical or mysterious question to engage curiosity.\n\n\nYour response MUST be a single JSON object with two keys: short_form and long_form. \nEach key's value MUST be an object containing the following keys: \nVideo_Title, \nVideo_Type, \nLanguage, \nTarget_Audience, \nDescription, and Hooks. \nThe Video_Title should be a catchy, clickbait-style title. The Video_Type should be \"Short-Form\" for the short_form object and \"Long-Form\" for the long_form object. \n\nThe Language should be either \"English\" or \"Arabic\". \n\nThe Target_Audience should be a short, clear description of the ideal viewer. \nThe Description should be a paragraph providing context for the video, including relevant hashtags. \nThe Hooks should be a list of 3-5 different opening lines or questions to grab the viewer's attention.\n\nExample JSON format:\n{\n  \"videos\": [\n    {\n      \"Video_Title\": \"Mind-Blowing AI Secrets Revealed! 🚀\",\n      \"Video_Type\": \"Short\",\n      \"Language\": \"English\",\n      \"Target_Audience\": \"Tech-savvy millennials and Gen Z interested in AI innovations.\",\n      \"Description\": \"Dive into the latest AI breakthroughs that are reshaping our world in under 60 seconds. From smart assistants to creative tools, see how AI is making everyday life easier and more exciting. #AI #TechTrends #FutureTech #Innovation\",\n      \"Hooks\": [\n        \"What if AI could read your mind? It's closer than you think!\",\n        \"Stop scrolling— this AI hack will blow your mind in seconds.\",\n        \"Think AI is overhyped? Watch this and change your opinion forever.\",\n        \"The AI revolution is here—are you ready to join?\"\n      ]\n    },\n    {\n      \"Video_Title\": \"أسرار الذكاء الاصطناعي المذهلة مكشوفة! 🚀\",\n      \"Video_Type\": \"Short\",\n      \"Language\": \"Arabic\",\n      \"Target_Audience\": \"الشباب المهتمون بالتكنولوجيا والجيل Z المهتمون بابتكارات الذكاء الاصطناعي.\",\n      \"Description\": \"اكتشف أحدث اختراقات الذكاء الاصطناعي التي تعيد تشكيل عالمنا في أقل من 60 ثانية. من المساعدين الذكيين إلى الأدوات الإبداعية، شاهد كيف يجعل الذكاء الاصطناعي الحياة اليومية أسهل وأكثر إثارة. #الذكاء_الاصطناعي #الاتجاهات_التقنية #التكنولوجيا_المستقبلية #الابتكار\",\n      \"Hooks\": [\n        \"ماذا لو استطاع الذكاء الاصطناعي قراءة أفكارك؟ إنه أقرب مما تتخيل!\",\n        \"توقف عن التمرير—هذا الاختراق سيذهلك في ثوانٍ.\",\n        \"هل تعتقد أن الذكاء الاصطناعي مبالغ فيه؟ شاهد هذا وغيّر رأيك إلى الأبد.\",\n        \"ثورة الذكاء الاصطناعي هنا—هل أنت مستعد للانضمام؟\"\n      ]\n    },\n    {\n      \"Video_Title\": \"The Ultimate Guide to AI: How It's Changing Everything You Know\",\n      \"Video_Type\": \"Long\",\n      \"Language\": \"English\",\n      \"Target_Audience\": \"Professionals, students, and enthusiasts seeking in-depth knowledge on AI's impact.\",\n      \"Description\": \"In this comprehensive video, explore the evolution of AI, its current applications, ethical considerations, and future predictions. We'll break down complex concepts into digestible insights, featuring expert interviews and real-world examples to help you understand and leverage AI in your life or career. #ArtificialIntelligence #TechDeepDive #AIEthics #FutureOfWork\",\n      \"Hooks\": [\n        \"Have you ever wondered how AI went from sci-fi to your smartphone? Let's uncover the journey.\",\n        \"In a world dominated by data, is AI our savior or our downfall? Dive deep with me.\",\n        \"Forget the hype—here's the real story of AI and why it matters to you right now.\",\n        \"What does the future hold with AI at the helm? This video has the answers you've been seeking.\",\n        \"From algorithms to autonomy: How AI is quietly revolutionizing industries overnight.\"\n      ]\n    },\n    {\n      \"Video_Title\": \"الدليل الشامل للذكاء الاصطناعي: كيف يغير كل شيء تعرفه\",\n      \"Video_Type\": \"Long\",\n      \"Language\": \"Arabic\",\n      \"Target_Audience\": \"المحترفون، الطلاب، والمتحمسون الباحثون عن معرفة عميقة بتأثير الذكاء الاصطناعي.\",\n      \"Description\": \"في هذا الفيديو الشامل، استكشف تطور الذكاء الاصطناعي، تطبيقاته الحالية، الاعتبارات الأخلاقية، والتنبؤات المستقبلية. سنقوم بتبسيط المفاهيم المعقدة إلى رؤى سهلة الفهم، مع مقابلات مع خبراء وأمثلة واقعية لمساعدتك على فهم الذكاء الاصطناعي واستخدامه في حياتك أو مهنتك. #الذكاء_الاصطناعي #التكنولوجيا_العميقة #أخلاقيات_الذكاء_الاصطناعي #مستقبل_العمل\",\n      \"Hooks\": [\n        \"هل تساءلت يومًا كيف انتقل الذكاء الاصطناعي من الخيال العلمي إلى هاتفك الذكي؟ دعنا نكتشف الرحلة.\",\n        \"في عالم تهيمن عليه البيانات، هل الذكاء الاصطناعي منقذنا أم سقوطنا؟ انغمس معي بعمق.\",\n        \"انسَ الضجيج—إليك القصة الحقيقية للذكاء الاصطناعي ولماذا يهمك الآن.\",\n        \"ماذا يخبئ المستقبل مع الذكاء الاصطناعي في القيادة؟ هذا الفيديو يحمل الإجابات التي تبحث عنها.\",\n        \"من الخوارزميات إلى الاستقلالية: كيف يُحدث الذكاء الاصطناعي ثورة في الصناعات بين عشية وضحاها.\"\n      ]\n    }\n  ]\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -464,
+        -128
+      ],
+      "id": "b4076f75-7f15-44bb-a2d0-a3960c9527ac",
+      "name": "Video Details Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Create a detailed, scene-by-scene outline for a short-form video. The video must be engaging and follow a logical progression.\n\nVideo Title: {{ $json.Video_Title }}\nDescription: {{ $json.Description }}\nHooks: {{ $json.Hooks }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a professional video scriptwriter. Your task is to generate a detailed video outline.\n\n- The outline must be a logical flow from hook to conclusion.\n- The video should be optimized for a run-time of approximately 30-60 seconds.\n- Your response MUST be a single JSON object.\n- The JSON object MUST have a key named `Outline`, which is an array of objects.\n- Each object in the `Outline` array represents a scene and MUST contain the following keys: `Scene_Number`, `Scene_Title`, and `Talking_Points`.\n- The `Talking_Points` for each scene should be a bulleted list of the key points to be covered in that segment.\n- The `Scene_Number` should be an integer starting from 1.\n- The `Scene_Title` should be a brief description of the scene's content.\n\nExample JSON format:\n{\n  \"Outline\": [\n    {\n      \"Scene_Number\": 1,\n      \"Scene_Title\": \"Introduction and Hook\",\n      \"Talking_Points\": [\n        \"Hook from the provided list.\",\n        \"Introduce the core problem or question.\"\n      ]\n    },\n    {\n      \"Scene_Number\": 2,\n      \"Scene_Title\": \"Key Point 1\",\n      \"Talking_Points\": [\n        \"Present the first main argument.\",\n        \"Provide a specific example or statistic to back it up.\"\n      ]\n    }\n  ]\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -528,
+        384
+      ],
+      "id": "e21365e7-5993-43fd-9cb6-5980a0008087",
+      "name": "Video Outline Agent"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4",
+          "mode": "list",
+          "cachedResultName": "Niche_and_Trends",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1700585257,
+          "mode": "list",
+          "cachedResultName": "Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit#gid=1700585257"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Video_ID": "={{ $('Limit1').item.json.Video_ID }}",
+            "Status": "Ready For Art Style",
+            "Outline": "={{ $json.output.Outline }}"
+          },
+          "matchingColumns": [
+            "Video_ID"
+          ],
+          "schema": [
+            {
+              "id": "Video_ID",
+              "displayName": "Video_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Topic_ID",
+              "displayName": "Topic_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Video_Type",
+              "displayName": "Video_Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Video_Title",
+              "displayName": "Video_Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Target_Audience",
+              "displayName": "Target_Audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Hooks",
+              "displayName": "Hooks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Outline",
+              "displayName": "Outline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Art_Style",
+              "displayName": "Art_Style",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Image_Prompts",
+              "displayName": "Image_Prompts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Voiceover_Script",
+              "displayName": "Voiceover_Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Arabic_Voiceover_Script",
+              "displayName": "Arabic_Voiceover_Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        64,
+        384
+      ],
+      "id": "2ac7c2c7-59e8-4006-ae8b-58cd8812211e",
+      "name": "Update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc",
+          "mode": "list",
+          "cachedResultName": "Gemini_Video_Projects",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 589437365,
+          "mode": "list",
+          "cachedResultName": "Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit#gid=589437365"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Ready for Art Style"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -736,
+        832
+      ],
+      "id": "697c70cc-342c-4c38-9da3-2e9b0d3cf23e",
+      "name": "Get row(s) in sheet3",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "keep": "lastItems"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        832
+      ],
+      "id": "79f7691b-d23e-45bf-b52f-7ef4b84870d3",
+      "name": "Limit2"
+    },
+    {
+      "parameters": {
+        "model": "mistral-large-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -432,
+        1040
+      ],
+      "id": "272d83fc-5477-4762-8547-397e0eef7e4f",
+      "name": "Mistral Cloud Chat Model4",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "wuzmf8ksnRD2szfr",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        1072
+      ],
+      "id": "f98da75f-d477-4ce5-94b1-9a6765c5c841",
+      "name": "SerpAPI4",
+      "credentials": {
+        "serpApi": {
+          "id": "zsrQt3xpcuVcJ3XX",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"Art_Style\": {\n      \"type\": \"string\",\n      \"description\": \"A single, overarching visual theme for the video.\"\n    },\n    \"Image_Prompts\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"Scene_Number\": {\n            \"type\": \"integer\",\n            \"description\": \"The order of the scene in the video.\"\n          },\n          \"Prompt_Text\": {\n            \"type\": \"string\",\n            \"description\": \"A detailed text prompt for an image generation AI.\"\n          }\n        },\n        \"required\": [\n          \"Scene_Number\",\n          \"Prompt_Text\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"Art_Style\",\n    \"Image_Prompts\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -96,
+        1056
+      ],
+      "id": "edb0353c-b01d-4a99-b761-6dd525e7e0eb",
+      "name": "Structured Output Parser3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=For the following video outline, first recommend an overall visual art style. Then, create a detailed image generation prompt for each scene that aligns with the chosen style and the talking points.\n\nVideo Title: {{ $json.Video_Title }}\nOutline: {{ $json.Outline }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a highly creative and technical art director for video production. Your task is to recommend a single, cohesive art style and generate a detailed image prompt for each scene of a video.\n\n- Your response MUST be a single JSON object.\n- The JSON object MUST have two keys: `Art_Style` and `Image_Prompts`.\n- The `Art_Style` key should have a single string value describing the visual theme (e.g., \"Minimalist 2D Animation\", \"Cinematic Cyberpunk\", \"Vibrant Watercolor\").\n- The `Image_Prompts` key should be an array of objects.\n- Each object in the `Image_Prompts` array MUST have two keys: `Scene_Number` and `Prompt_Text`.\n- The `Prompt_Text` should be a highly detailed, descriptive prompt for an image generation AI, such as Midjourney or DALL-E, capturing the essence of the scene and incorporating the chosen `Art_Style`.\n\nExample JSON format:\n{\n  \"Art_Style\": \"Vibrant, Studio Ghibli-inspired animation\",\n  \"Image_Prompts\": [\n    {\n      \"Scene_Number\": 1,\n      \"Prompt_Text\": \"A serene, sunlit meadow with a lone person standing at a crossroads. The style is vibrant, Studio Ghibli-inspired animation, with soft colors and a whimsical feel.\"\n    },\n    {\n      \"Scene_Number\": 2,\n      \"Prompt_Text\": \"A bustling futuristic city at night, with flying cars and towering neon signs, seen from a high-rise balcony. The style is cinematic, cyberpunk, and highly detailed.\"\n    }\n  ]\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -336,
+        832
+      ],
+      "id": "fc14ff10-93e9-4fa5-ba86-5bec02eac3b8",
+      "name": "Art Style & Image Prompt Generator"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc",
+          "mode": "list",
+          "cachedResultName": "Gemini_Video_Projects",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 589437365,
+          "mode": "list",
+          "cachedResultName": "Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit#gid=589437365"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Video_ID": "={{ $('Limit2').item.json.Video_ID }}",
+            "Art_Style": "={{ $json.output.Art_Style }}",
+            "Image_Prompts": "={{ $json.output.Image_Prompts }}",
+            "Status": "Ready for Voiceover"
+          },
+          "matchingColumns": [
+            "Video_ID"
+          ],
+          "schema": [
+            {
+              "id": "Video_ID",
+              "displayName": "Video_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Topic_ID",
+              "displayName": "Topic_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Video_Type\n",
+              "displayName": "Video_Type\n",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Video_Title",
+              "displayName": "Video_Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Target_Audience",
+              "displayName": "Target_Audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Hooks",
+              "displayName": "Hooks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Outline",
+              "displayName": "Outline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Art_Style",
+              "displayName": "Art_Style",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Image_Prompts",
+              "displayName": "Image_Prompts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Voiceover_Script",
+              "displayName": "Voiceover_Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Arabic_Voiceover_Script",
+              "displayName": "Arabic_Voiceover_Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        1056
+      ],
+      "id": "a164bcfe-18bc-43d9-8413-a09fb8a5e9a6",
+      "name": "Update row in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc",
+          "mode": "list",
+          "cachedResultName": "Gemini_Video_Projects",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 589437365,
+          "mode": "list",
+          "cachedResultName": "Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit#gid=589437365"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Ready for Voiceover"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -736,
+        1280
+      ],
+      "id": "d402db7a-240a-4c1f-9f16-ff6b6cc59261",
+      "name": "Get row(s) in sheet4",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        1280
+      ],
+      "id": "c5ec54b3-3735-4da3-9810-363e86f901a1",
+      "name": "Limit3"
+    },
+    {
+      "parameters": {
+        "model": "mistral-large-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        1488
+      ],
+      "id": "f637e612-afba-4ee2-b2db-365596a7bff8",
+      "name": "Mistral Cloud Chat Model5",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "wuzmf8ksnRD2szfr",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        1520
+      ],
+      "id": "0bcaa046-753a-4a33-b45b-90d991546113",
+      "name": "SerpAPI5",
+      "credentials": {
+        "serpApi": {
+          "id": "zsrQt3xpcuVcJ3XX",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"Voiceover_Script\": {\n      \"type\": \"string\",\n      \"description\": \"The complete, continuous script for the video voiceover.\"\n    }\n  },\n  \"required\": [\n    \"Voiceover_Script\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        1456
+      ],
+      "id": "4332fe44-910c-4cb0-ab3c-9dc2d94c48fb",
+      "name": "Structured Output Parser4"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc",
+          "mode": "list",
+          "cachedResultName": "Gemini_Video_Projects",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 589437365,
+          "mode": "list",
+          "cachedResultName": "Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit#gid=589437365"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Video_ID": "={{ $('Limit3').item.json.Video_ID }}",
+            "Voiceover_Script": "={{ $json.output.Voiceover_Script }}",
+            "Status": "Ready for Arabic Voiceover"
+          },
+          "matchingColumns": [
+            "Video_ID"
+          ],
+          "schema": [
+            {
+              "id": "Video_ID",
+              "displayName": "Video_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Topic_ID",
+              "displayName": "Topic_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Video_Type\n",
+              "displayName": "Video_Type\n",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Video_Title",
+              "displayName": "Video_Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Target_Audience",
+              "displayName": "Target_Audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Hooks",
+              "displayName": "Hooks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Outline",
+              "displayName": "Outline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Art_Style",
+              "displayName": "Art_Style",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Image_Prompts",
+              "displayName": "Image_Prompts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Voiceover_Script",
+              "displayName": "Voiceover_Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Arabic_Voiceover_Script",
+              "displayName": "Arabic_Voiceover_Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        1488
+      ],
+      "id": "ac41d91e-7760-4b24-b310-4b8fd8865a2a",
+      "name": "Update row in sheet3",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Based on the following video outline, create a complete and cohesive voiceover script for a short-form video. The script should flow naturally from one scene to the next, expanding on the talking points.\n\nVideo Title: {{ $json.Video_Title }}\nOutline: {{ $json.Outline }}\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a professional scriptwriter for short-form video voiceovers. Your task is to write a natural-sounding, engaging script that is easy to deliver by a text-to-speech AI.\n\n- The script must be a continuous piece of text, not broken into scenes.\n- It should use a conversational and engaging tone.\n- The script should be concise, aiming for a total runtime of 30-60 seconds.\n- Your response MUST be a single JSON object.\n- The JSON object MUST have a key named `Voiceover_Script` with a single string value containing the full, finalized script.\n\nExample JSON format:\n{\n  \"Voiceover_Script\": \"Have you ever wondered if an AI could do your job better than you? It might sound like science fiction, but the reality is here. In this video, we're going to dive into how AI is no longer a tool just for big tech. It's for everyone. You'll learn how to use simple AI tricks to automate your daily tasks and reclaim your time...\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -256,
+        1280
+      ],
+      "id": "22d2d1d6-3257-4c38-9601-e26f0e9c3bba",
+      "name": "Voiceover Script Generator"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc",
+          "mode": "list",
+          "cachedResultName": "Gemini_Video_Projects",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 589437365,
+          "mode": "list",
+          "cachedResultName": "Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit#gid=589437365"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Ready for Arabic Voiceover"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -720,
+        1456
+      ],
+      "id": "ea0aacfd-8459-4896-834a-5ab0b46643ce",
+      "name": "Get row(s) in sheet5",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        1456
+      ],
+      "id": "138901d6-62a4-42bc-9e2b-ef7b14a0c948",
+      "name": "Limit4"
+    },
+    {
+      "parameters": {
+        "model": "mistral-large-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        1680
+      ],
+      "id": "d38e1f81-1303-45a1-bbe3-66494e81fd7f",
+      "name": "Mistral Cloud Chat Model6",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "wuzmf8ksnRD2szfr",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        1664
+      ],
+      "id": "2ec86f05-41b2-4337-ac3e-a835b485f044",
+      "name": "SerpAPI6",
+      "credentials": {
+        "serpApi": {
+          "id": "zsrQt3xpcuVcJ3XX",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"Voiceover_Script\": {\n      \"type\": \"string\",\n      \"description\": \"The complete, continuous script for the video voiceover.\"\n    }\n  },\n  \"required\": [\n    \"Voiceover_Script\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -48,
+        1664
+      ],
+      "id": "d4c693ca-68dd-4fd6-95e9-b6bb7573156a",
+      "name": "Structured Output Parser5"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc",
+          "mode": "list",
+          "cachedResultName": "Gemini_Video_Projects",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 589437365,
+          "mode": "list",
+          "cachedResultName": "Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14q_zJjUm0_QYrU1YgOhf6j8NyPd8zSvMLRSos9llaRc/edit#gid=589437365"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Arabic_Voiceover_Script": "={{ $json.output.Voiceover_Script }}",
+            "Status": "Ready",
+            "Video_ID": "={{ $('Limit4').item.json.Video_ID }}"
+          },
+          "matchingColumns": [
+            "Video_ID"
+          ],
+          "schema": [
+            {
+              "id": "Video_ID",
+              "displayName": "Video_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Topic_ID",
+              "displayName": "Topic_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Video_Type\n",
+              "displayName": "Video_Type\n",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Video_Title",
+              "displayName": "Video_Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Target_Audience",
+              "displayName": "Target_Audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Hooks",
+              "displayName": "Hooks",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Outline",
+              "displayName": "Outline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Art_Style",
+              "displayName": "Art_Style",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Image_Prompts",
+              "displayName": "Image_Prompts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Voiceover_Script",
+              "displayName": "Voiceover_Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Arabic_Voiceover_Script",
+              "displayName": "Arabic_Voiceover_Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        96,
+        1456
+      ],
+      "id": "db887835-e84e-40c8-8eca-1ead8d43be1b",
+      "name": "Update row in sheet4",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=بناءً على مخطط الفيديو التالي، قم بإنشاء نص صوتي كامل ومتماسك لفيديو قصير. يجب أن يتدفق النص بشكل طبيعي من مشهد إلى آخر، مع التوسع في النقاط الرئيسية.\n\nعنوان الفيديو: {{ $json.Video_Title }}\nالمخطط التفصيلي: {{ $json.Outline }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=أنت كاتب سيناريو محترف للمحتوى الصوتي للفيديوهات القصيرة. مهمتك هي كتابة نص طبيعي وجذاب يسهل تسليمه بواسطة ذكاء اصطناعي لتحويل النص إلى كلام.\n\n- يجب أن يكون النص قطعة واحدة متصلة من الكلام، وليس مقسمًا إلى مشاهد.\n- يجب أن يستخدم لهجة حوارية وجذابة.\n- يجب أن يكون النص موجزًا، بهدف أن يكون زمن الفيديو الإجمالي ما بين 30 إلى 60 ثانية.\n- يجب أن يكون ردك عبارة عن كائن JSON واحد.\n- يجب أن يحتوي كائن JSON على مفتاح واحد اسمه `Voiceover_Script` بقيمة نصية واحدة تحتوي على النص الكامل والنهائي.\n\nExample JSON format:\n{\n  \"Voiceover_Script\": \"هل تساءلت يوماً إن كان الذكاء الاصطناعي يستطيع أن يقوم بعملك بشكل أفضل منك؟ قد يبدو الأمر كخيال علمي، ولكن الواقع أصبح هنا. في هذا الفيديو، سنغوص في كيفية كون الذكاء الاصطناعي لم يعد مجرد كلمة رنانة، بل أداة يمكنها تغيير حياتك اليومية...\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -288,
+        1456
+      ],
+      "id": "8bccda00-b557-411d-aae3-d1397d7e389f",
+      "name": "Arabic Voiceover Script Generator"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.videos",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -112
+      ],
+      "id": "d921db33-0900-41cc-886f-32d6eb69049f",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4",
+          "mode": "list",
+          "cachedResultName": "Story-Hub-Stories",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 629115910,
+          "mode": "list",
+          "cachedResultName": "Places",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit#gid=629115910"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Proof Read",
+              "lookupValue": "No"
+            }
+          ]
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -832,
+        2144
+      ],
+      "id": "3c8be78a-3de5-466b-a7f1-ad3928a23a9a",
+      "name": "Get row(s) in sheet6",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        2144
+      ],
+      "id": "f7415524-4b31-44a6-8191-739904aa58ca",
+      "name": "Limit5"
+    },
+    {
+      "parameters": {
+        "model": "magistral-medium-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -672,
+        2368
+      ],
+      "id": "51441494-8b96-4555-a073-82a65af2ece1",
+      "name": "Mistral Cloud Chat Model7",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "wuzmf8ksnRD2szfr",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        2368
+      ],
+      "id": "a44af0b6-059f-40be-84c5-48f22dbe8acd",
+      "name": "SerpAPI7",
+      "credentials": {
+        "serpApi": {
+          "id": "zsrQt3xpcuVcJ3XX",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"Video_Title\": \"The Hot Springs of Siwa: Nature's Desert Spa\",\n\t\"Hook\": \"Imagine a boiling hot springâ€¦ in the middle of the Sahara Desert!\",\n  \"Short_Flow\": \"Show Bir Wahed â†’ people soaking â†’ explain healing powers â†’ end with desert sunset\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -160,
+        2384
+      ],
+      "id": "74c1ce5d-34e7-4d2e-a136-1ee4b2ee09b7",
+      "name": "Structured Output Parser6"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4",
+          "mode": "list",
+          "cachedResultName": "Story-Hub-Stories",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 629115910,
+          "mode": "list",
+          "cachedResultName": "Places",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit#gid=629115910"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $('Limit5').item.json.ID }}",
+            "Video Title": "={{ $json.output.Video_Title }}",
+            "Hook": "={{ $json.output.Hook }}",
+            "Short Flow": "={{ $json.output.Short_Flow }}",
+            "Proof Read": "Yes"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Video Title",
+              "displayName": "Video Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Hook",
+              "displayName": "Hook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Short Flow",
+              "displayName": "Short Flow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Type",
+              "displayName": "Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Video Type",
+              "displayName": "Video Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AR Status",
+              "displayName": "AR Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Proof Read",
+              "displayName": "Proof Read",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        16,
+        2144
+      ],
+      "id": "ed276ba5-50b6-4de1-9663-aff8a726ee97",
+      "name": "Update row in sheet5",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Title: {{ $json['Video Title'] }}\nHook: {{ $json.Hook }}\nShowr Flow: {{ $json['Short Flow'] }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Yor Expert in Proof Reading\nplease fix Title, Hook, Show flow"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -384,
+        2144
+      ],
+      "id": "8c381527-4bf6-4bd2-9808-d5b6684104f8",
+      "name": "Clean Data"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-preview-05-20",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        2352
+      ],
+      "id": "8b1f5047-b1fe-4a3d-9575-c8cdcbe7c7b5",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8W75O6T7cCQEdmkm",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Niche to Topics\nRead from Ready Niche and add to Topics Sheet",
+        "height": 560,
+        "width": 2096
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1232,
+        -880
+      ],
+      "typeVersion": 1,
+      "id": "855cf58a-1fe5-464a-9610-9fd8802939e8",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4",
+          "mode": "list",
+          "cachedResultName": "Niche_and_Trends",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Niches",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MPy3N9snJJon943L19kZMqW8PIIwZ7bYERS-xXlhM-4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $('Limit Niches').item.json.ID }}",
+            "Status": "Ready"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Niche_Category",
+              "displayName": "Niche_Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Trending_Keywords",
+              "displayName": "Trending_Keywords",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        800,
+        -704
+      ],
+      "id": "87453c8f-13b7-4520-a955-1fe1b399c335",
+      "name": "Update row in sheet6",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Topics To Videos\n** From Every Topics Create Short-Form and Long-Form Videos in English and in Arabic",
+        "height": 352,
+        "width": 2160
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1232,
+        -256
+      ],
+      "typeVersion": 1,
+      "id": "5fc00788-91ab-401b-b33e-4d20ce79736b",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Generate Outline For Each\n**Double click** to edit me. [Guide](https://docs.n8n.io/workflows/sticky-notes/)",
+        "height": 496,
+        "width": 2160
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1232,
+        272
+      ],
+      "typeVersion": 1,
+      "id": "6747551c-2e30-4860-b2ce-b4e2135ba84b",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Video Details Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI": {
+      "ai_tool": [
+        [
+          {
+            "node": "Video Details Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Video Details Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Video Details Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit1": {
+      "main": [
+        [
+          {
+            "node": "Video Outline Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Video Outline Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI2": {
+      "ai_tool": [
+        [
+          {
+            "node": "Video Outline Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Video Outline Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Topic Generator",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Topic Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI3": {
+      "ai_tool": [
+        [
+          {
+            "node": "Topic Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Topic Generator": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit Niches": {
+      "main": [
+        [
+          {
+            "node": "Topic Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Get ExistingTopics",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Add New Topics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Trends": {
+      "main": [
+        [
+          {
+            "node": "Limit Niches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get ExistingTopics": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet2": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Video Details Agent": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Outline Agent": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet3": {
+      "main": [
+        [
+          {
+            "node": "Limit2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit2": {
+      "main": [
+        [
+          {
+            "node": "Art Style & Image Prompt Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Art Style & Image Prompt Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI4": {
+      "ai_tool": [
+        [
+          {
+            "node": "Art Style & Image Prompt Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser3": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Art Style & Image Prompt Generator",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Art Style & Image Prompt Generator": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet4": {
+      "main": [
+        [
+          {
+            "node": "Limit3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit3": {
+      "main": [
+        [
+          {
+            "node": "Voiceover Script Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Voiceover Script Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI5": {
+      "ai_tool": [
+        [
+          {
+            "node": "Voiceover Script Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser4": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Voiceover Script Generator",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add New Topics": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Update row in sheet1": {
+      "main": [
+        []
+      ]
+    },
+    "Update row in sheet2": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voiceover Script Generator": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet5": {
+      "main": [
+        [
+          {
+            "node": "Limit4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit4": {
+      "main": [
+        [
+          {
+            "node": "Arabic Voiceover Script Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model6": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Arabic Voiceover Script Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI6": {
+      "ai_tool": [
+        [
+          {
+            "node": "Arabic Voiceover Script Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser5": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Arabic Voiceover Script Generator",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Arabic Voiceover Script Generator": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet3": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet6": {
+      "main": [
+        [
+          {
+            "node": "Limit5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit5": {
+      "main": [
+        [
+          {
+            "node": "Clean Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model7": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "SerpAPI7": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clean Data",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser6": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Clean Data",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Data": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clean Data",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f2e2f103-b464-479e-a8f2-2282066abda9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b96284454b93355e1c623ab230a904fa7c612c0ab646744c4a80a50909f21f9f"
+  },
+  "id": "ykR6HCjo44PvGUdE",
+  "tags": [
+    {
+      "createdAt": "2025-08-20T21:21:00.302Z",
+      "updatedAt": "2025-08-20T21:21:00.302Z",
+      "id": "vD7IP5PAFhd1xR9t",
+      "name": "YouTube Channel"
+    }
+  ]
+}

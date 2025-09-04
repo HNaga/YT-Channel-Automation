@@ -1,0 +1,67 @@
+[
+    {
+        "Name": "shared-net",
+        "Id": "3c1f0755b98a03ad0ea588b2445039c6953f19f7599b8ccfd604eeabb36965f4",
+        "Created": "2025-07-25T16:23:25.772606355+03:00",
+        "Scope": "local",
+        "Driver": "bridge",
+        "EnableIPv4": true,
+        "EnableIPv6": false,
+        "IPAM": {
+            "Driver": "default",
+            "Options": {},
+            "Config": [
+                {
+                    "Subnet": "172.18.0.0/16",
+                    "Gateway": "172.18.0.1"
+                }
+            ]
+        },
+        "Internal": false,
+        "Attachable": false,
+        "Ingress": false,
+        "ConfigFrom": {
+            "Network": ""
+        },
+        "ConfigOnly": false,
+        "Containers": {
+            "0fa8b8fa84a42416d709a4b45c2c9d879886ef07261f080d734515b25f5f265b": {
+                "Name": "nca-toolkit",
+                "EndpointID": "f3d882c28ec9cc235136eca98f1772876341d0eb6ff8bd72e8086288b06c7127",
+                "MacAddress": "ca:75:a9:fb:db:72",
+                "IPv4Address": "172.18.0.5/16",
+                "IPv6Address": ""
+            },
+            "22f2772784810296dd2735da691633dfbbef01ddc307fdeecc8bd1aae605286e": {
+                "Name": "minio",
+                "EndpointID": "3af2424e0138bc1f26ac7fad6aa29a4199b49fea872ee436942b60d6f6c078e3",
+                "MacAddress": "8e:a3:57:42:d6:3a",
+                "IPv4Address": "172.18.0.4/16",
+                "IPv6Address": ""
+            },
+            "2432afd469d639a0ecfef02b51153ab31fc9479931503db97fc4dca661cece8a": {
+                "Name": "kokoro-tts",
+                "EndpointID": "b0e3f1a1237bc44e6dd536c05f583440f49ea4b494ba00fba82e99e99d7ab796",
+                "MacAddress": "1a:51:75:55:ec:d4",
+                "IPv4Address": "172.18.0.6/16",
+                "IPv6Address": ""
+            },
+            "6d846eb1bef2458899f6e6788718ca80a9f5bd008d17bac0da9d7ffcb3446bd0": {
+                "Name": "flowise",
+                "EndpointID": "0cef34d7f144d868753f94fa1b138312c7725fe72f3dad97ce7beacf761bfa80",
+                "MacAddress": "3e:f1:55:2b:3e:ff",
+                "IPv4Address": "172.18.0.2/16",
+                "IPv6Address": ""
+            },
+            "d806b9fbb38aab5bafff7f3c6ca03ab99c7c2c8ddbb28be9ceeb860e8e91159b": {
+                "Name": "n8n",
+                "EndpointID": "0b39ecae0f95299561a3aee2e6724d9da018966f3f1bb596a768ab4d148ffb92",
+                "MacAddress": "22:bd:d0:34:89:d9",
+                "IPv4Address": "172.18.0.3/16",
+                "IPv6Address": ""
+            }
+        },
+        "Options": {},
+        "Labels": {}
+    }
+]

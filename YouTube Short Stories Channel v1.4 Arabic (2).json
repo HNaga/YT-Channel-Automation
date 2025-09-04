@@ -1,0 +1,3844 @@
+{
+  "name": "YouTube Short Stories Channel v1.4 Arabic",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "544f1fd6-6db2-48e9-b18f-343650c33feb",
+              "name": "audience",
+              "value": "={{ $json['Target Audience'] }}",
+              "type": "string"
+            },
+            {
+              "id": "308fb065-6c41-4a48-a208-3b366bb8759a",
+              "name": "genre",
+              "value": "={{ $json.Genre }}",
+              "type": "string"
+            },
+            {
+              "id": "0421f379-3cf4-4ef0-844e-0b441061c9c7",
+              "name": "story_title",
+              "value": "={{ $json.Title }}",
+              "type": "string"
+            },
+            {
+              "id": "498024b1-cd9d-4198-9aff-4c40589ac602",
+              "name": "clips",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "2d5c7db5-fe16-42c9-977f-b398e1f589dd",
+              "name": "Brief",
+              "value": "={{ $json.Brief }}",
+              "type": "string"
+            },
+            {
+              "id": "3b30f504-7efd-4cf2-baf4-4583e240bc31",
+              "name": "video_type",
+              "value": "={{ $json['Video Type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "511b57c8-a167-4673-8de5-a8f2d471a824",
+              "name": "Use_Gemini_Image",
+              "value": "={{ $('Config').item.json.Use_Gemini_Image }}",
+              "type": "boolean"
+            },
+            {
+              "id": "9ca0a2c2-c616-40db-8d23-cfb26089e11c",
+              "name": "Taget_language",
+              "value": "={{ $('Config').item.json.Target_Lang }}",
+              "type": "string"
+            },
+            {
+              "id": "485bc92a-ea3f-459c-a471-be8d1abc5021",
+              "name": "Use_Gemini_TTS",
+              "value": "={{ $('Config').item.json.Use_Gemini_TTS }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -464,
+        -992
+      ],
+      "id": "1515be42-28b0-4124-bbf5-4fb7e8b9c27f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get full video object from input\nconst video = $input.first().json.output || $input.first().json.output;\nconst minio_url = $('Config').first().json.minio_url;\nconst minio_bucket = $('Config').first().json.minio_bucket\n// Extract video-level metadata\nconst videoData = {\n  video_id : $('Limit').first().json.ID,\n  story_title:  video.story_title|| \"Untitled\",\n  target_language: video.target_language,\n  video_height: video.video_dimensions.image_height,\n  video_width: video.video_dimensions.image_width,\n  video_type: video.video_type || \"short\",\n  characters: video.characters || []\n};\n\n\n\nconst scenes = video.scenes;\n\nconst kokoro_voiceMap = {\n  narrator_f: { voice: \"af_heart\", speed: 1.0 },\n  narrator_m: { voice: \"am_michael\", speed: 1.0 },\n  female:     { voice: \"af_bella\", speed: 1.0 },\n  male:       { voice: \"am_eric\", speed: 1.0 },\n  deep_male:  { voice: \"am_fenrir\", speed: 0.9 },\n  bright_female: { voice: \"af_kore\", speed: 1.05 },\n  child:      { voice: \"af_sky\", speed: 1.2 }\n};\n\nconst voiceMap = {\n  narrator_f: { voice: \"Kore\", speed: 1.0 },\n  narrator_m: { voice: \"Sulafat\", speed: 1.0 },\n  female: { voice: \"Sadaltager\", speed: 1.0 },\n  male: { voice: \"Fenrir\", speed: 1.0 },\n  deep_male: { voice: \"Rasalgethi\", speed: 0.9 },\n  bright_female: { voice: \"Enceladus\", speed: 1.05 },\n  child: { voice: \"Orus\", speed: 1.2 }\n};\nlet items = [];\n\n// Loop through scenes\nfor (const scene of scenes) {\n  const art_style = scene.art_style;\n  const captions_color = scene.captions_color;\n  const content_not_permitted = scene.content_not_permitted;\n  const finalPrompt = art_style\n    ? `${scene.image_prompt}. Style: ${art_style}`\n    : scene.image_prompt;\n\n  const promptLength = finalPrompt.length;\n\n  if (scene.dialogue) {\n    for (const [i, lineObj] of scene.dialogue.entries()) {\n      const mapping = voiceMap[lineObj.voice_tag] || voiceMap.narrator_f;\n\n      const safeTTS = lineObj.line\n        ? lineObj.line.replace(/\"/g, '\\\\\"')\n        : \"\";\n\n      items.push({\n        json: {\n          // 🟢 Video-level metadata\n          video: videoData,\n\n          // 🟡 Scene-level metadata\n          scene_number: scene.scene_number,\n          line_number: i + 1,\n\n          // Dialogue / TTS\n          speaker: lineObj.speaker,\n          voice: mapping.voice,\n          speed: lineObj.speed_hint || mapping.speed,\n          pitch_hint: lineObj.pitch_hint || \"normal\",\n          emotion: lineObj.emotion || \"neutral\",\n          tts_input: safeTTS,\n          minio_url : minio_url,\n          minio_bucket : minio_bucket,\n          file_name: `${videoData.video_id}_${scene.scene_number || '0'}_${i + 1}.mp3`,\nimage_file_name: `${videoData.video_id}_${scene.scene_number || '0'}_${i + 1}.jpg`,\nvideo_file_name: `${videoData.video_id}_${scene.scene_number || '0'}_${i + 1}.mp4`,\n          \n          \n          \n          // Captions\n          captions_text: lineObj.line\n            .replace(/\\?/g, \".\")\n            .replace(/[\"']/g, \"\")\n            .replace(/\\r?\\n|\\r/g, \"\\\\n\")\n            .match(/.{1,120}(\\s|$)/g)\n            .join(\"\\\\n\"),\n\n          // Image prompts\n          image_prompt: scene.image_prompt,\n          content_not_permitted : scene.content_not_permitted,\n          art_style: art_style,\n          captions_color: captions_color,\n          final_image_prompt: finalPrompt,\n          promptLength : promptLength,\n\n          // Duration\n          duration_hint: scene.duration_hint || 5,\n          // Create file name like: \"MyStory-1.mp3\"\n  \n  \n  \n        }\n      });\n    }\n  }\n}\n\nreturn items;\n"
+      },
+      "id": "8850e655-5355-4b6e-807e-506db7eae557",
+      "name": "Split Scenes",
+      "position": [
+        288,
+        -816
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.together.ai/v1/images/generations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "black-forest-labs/FLUX.1-schnell"
+            },
+            {
+              "name": "prompt",
+              "value": "={{ $('Loop Over Items').item.json.final_image_prompt }}"
+            },
+            {
+              "name": "width",
+              "value": "={{ $('Loop Over Items').item.json.video.video_width }}"
+            },
+            {
+              "name": "height",
+              "value": "={{ $('Loop Over Items').item.json.video.video_height }}"
+            },
+            {
+              "name": "steps",
+              "value": "={{ 10 }}"
+            },
+            {
+              "name": "seed",
+              "value": "={{ 12345 }}"
+            },
+            {
+              "name": "guidance_scale",
+              "value": "={{ 5 }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5a3271ec-6d40-43ff-88ed-b7fd5333420a",
+      "name": "Generate Image",
+      "position": [
+        144,
+        -400
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "Ef6xOR3Dysmdp5aR",
+          "name": "Together HNAGA Account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').item.json.kokoro_tts_url }}/v1/audio/speech",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"kokoro\",\n  \"input\": \"{{ $('Split Scenes').item.json.tts_input }}\",\n  \"voice\": \"{{ $('Split Scenes').item.json.voice }}\" ,\n  \"response_format\": \"mp3\",\n  \"speed\": {{ $('Split Scenes').item.json.speed }}\n}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "7e1a7b6b-1445-4cfc-8cb4-09b80b6c4afd",
+      "name": "Generate Voiceover",
+      "position": [
+        -1008,
+        -320
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        304,
+        -288
+      ],
+      "id": "498928d1-df2f-43f9-8285-612b5d1f6e43",
+      "name": "Wait",
+      "webhookId": "26fca043-da02-4207-9684-2e33e0896f89"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').item.json.nca_toolkit_url }}/v1/ffmpeg/compose",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"id\": \"get-audio-duration\",\n  \"inputs\": [\n    {\n      \"file_url\": \"{{ $('Loop Over Items').item.json.minio_url }}/{{ $('Loop Over Items').item.json.minio_bucket }}/{{ $('Loop Over Items').item.json.file_name }}\"\n    }\n  ],\n  \"outputs\": [\n    {\n      \"options\": [\n        {\n          \"option\": \"-f\",\n          \"argument\": \"mp3\"\n        }\n      ]\n    }\n  ],\n  \"metadata\": {\n    \"duration\": true\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -512,
+        -608
+      ],
+      "id": "a1ad7150-b67f-4e28-9cf0-a13c97354861",
+      "name": "Get Audio Duration",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "F4zKzd9hTCntAOxr",
+          "name": "nca-toolkit account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1792,
+        -336
+      ],
+      "id": "0d0b31ab-47a3-4204-b17b-d6c2872a2728",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $('Loop Over Items').item.json.minio_bucket }}",
+        "fileName": "={{ $('Loop Over Items').item.json.file_name }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        -832,
+        -336
+      ],
+      "id": "14e23e60-a731-4898-9296-2dfc4d10dd96",
+      "name": "Upload Voiceover",
+      "credentials": {
+        "s3": {
+          "id": "mTauNTtFKcMQuuHT",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://nca-toolkit:8080/v1/image/convert/video",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"image_url\": \"{{ $('Generate Image').item.json.data[0].url }}\",\n    \"length\": {{ $('Get Audio Duration').item.json.response[0].duration }},\n    \"frame_rate\": 24,\n    \"zoom_speed\": 5\n    \n} ",
+        "options": {}
+      },
+      "id": "363debf9-9eb8-4c3e-9b63-56368884b7e3",
+      "name": "Create Video Scene",
+      "position": [
+        528,
+        -416
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "F4zKzd9hTCntAOxr",
+          "name": "nca-toolkit account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').item.json.nca_toolkit_url }}/v1/ffmpeg/compose ",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"id\": \"audio-layering\",\n    \"inputs\": [\n        {\n            \"file_url\": \"{{ $('Create Video Scene').item.json.response }}\"\n        },\n        {\n            \"file_url\": \"{{ $('Get Audio Duration').item.json.response[0].file_url }}\"\n        }\n    ],\n    \"filters\": [\n        {\n            \"filter\": \"[1:a]volume=1[outa]\"\n        }\n    ],\n    \"outputs\": [\n        {\n            \"options\": [\n                {\n                    \"option\": \"-map\",\n                    \"argument\": \"0:v\"\n                },\n                {\n                    \"option\": \"-map\",\n                    \"argument\": \"[outa]\"\n                },\n                {\n                    \"option\": \"-c:v\",\n                    \"argument\": \"copy\"\n                },\n                {\n                    \"option\": \"-c:a\",\n                    \"argument\": \"aac\"\n                }\n            ]\n        }\n    ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        704,
+        -416
+      ],
+      "id": "beb0f58c-a532-4a14-8355-7c24cc05010a",
+      "name": "Add TTS To Scene",
+      "notesInFlow": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "F4zKzd9hTCntAOxr",
+          "name": "nca-toolkit account"
+        }
+      },
+      "notes": "Add Voiceover"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').item.json.nca_toolkit_url }}/v1/video/caption ",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"video_url\": \"{{ $json.response[0].file_url }}\",\n  \"captions\": \"{{ $('Set SRT').item.json.captions_srt }}\",\n  \"settings\": {\n    \"style\": \"classic\",\n    \"line_color\": \"#FFFFFF\",\n    \"outline_color\": \"#000000\",\n    \"position\": \"bottom_center\",\n    \"alignment\": \"center\",\n    \"font_family\": \"Arial\",\n    \"font_size\": 48,\n    \"bold\": true\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1072,
+        -1200
+      ],
+      "id": "56d4fef7-6816-4da4-a10b-0b0c058e307c",
+      "name": "Add Captions To Scene",
+      "notesInFlow": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "F4zKzd9hTCntAOxr",
+          "name": "nca-toolkit account"
+        }
+      },
+      "disabled": true,
+      "notes": "Add Captions"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.nca_toolkit_url }}/v1/video/concatenate ",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"video_urls\": {{ JSON.stringify($json.video_urls) }},\n  \"id\": \"final-video\"\n}",
+        "options": {
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "id": "eb24f6e0-2ab6-48f7-8e04-22f2e458f84e",
+      "name": "Create Final Video",
+      "position": [
+        -1376,
+        -32
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "notesInFlow": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "F4zKzd9hTCntAOxr",
+          "name": "nca-toolkit account"
+        }
+      },
+      "notes": "Concatenate All Scenes"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1776,
+        -928
+      ],
+      "id": "c149c8ab-8abd-434b-b0af-f9e6889e1646",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-preview-05-20",
+        "options": {
+          "temperature": 0.7
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1200,
+        -1296
+      ],
+      "id": "52fc1ce1-4583-423b-971a-8fd85d5b543a",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8W75O6T7cCQEdmkm",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all input items\nconst items = $input.all();\n\n// Flatten all clips into array of objects with 'video_url'\nconst allClips = items.flatMap(item => (item.json.clips || []).map(url => ({ video_url: url })));\n\n// Return payload\nreturn {\n  json: {\n    video_urls: allClips,\n    id: \"final-video\"                            // your job ID\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1552,
+        -32
+      ],
+      "id": "01a34772-3e09-49c3-b45a-70e0122ec242",
+      "name": "Set Video Clips"
+    },
+    {
+      "parameters": {
+        "content": "## Note\n### Audience (e.g., children, teenagers, adults, general audience)\n\n### Genre (e.g., fantasy, sci-fi, romance, horror, adventure)\n### Story Title (specific title requested by the user) \n\n### 720×1280 for vertical, 1280×720 for horizontal",
+        "height": 288,
+        "width": 576
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        752,
+        -992
+      ],
+      "typeVersion": 1,
+      "id": "6e2a32e3-38b7-4f8e-b8f1-cecc4d5ff74b",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"description\": \"A list of diverse story ideas with titles, target audiences, genres, characters, descriptions, and status.\",\n  \"properties\": {\n    \"stories\": {\n      \"type\": \"array\",\n      \"description\": \"An array containing details for each story idea.\",\n      \"items\": {\n        \"type\": \"object\",\n        \"description\": \"Details for a single story idea.\",\n        \"properties\": {\n          \"title\": {\n            \"type\": \"string\",\n            \"description\": \"The main title of the story.\"\n          },\n          \"video_type\": {\n            \"type\": \"string\",\n            \"description\": \"Short or Long\"\n          },\n          \"targetAudience\": {\n            \"type\": \"string\",\n            \"description\": \"The primary demographic or age group for which the story is intended (e.g., 'Children (Ages 4-8)', 'Teenagers, Young Adults', 'General Audience').\"\n          },\n          \"genre\": {\n            \"type\": \"string\",\n            \"description\": \"The genre or genres of the story, comma-separated if multiple (e.g., 'Fantasy, Adventure', 'Sci-Fi, Mystery', 'Comedy, Urban Fantasy').\"\n          },\n          \"characters\": {\n            \"type\": \"array\",\n            \"description\": \"A list of main characters in the story.\",\n            \"items\": {\n              \"type\": \"string\",\n              \"description\": \"The name of a main character.\"\n            }\n          },\n          \"description\": {\n            \"type\": \"string\",\n            \"description\": \"A short summary or overview of the story idea.\"\n          },\n          \"video_typle\": {\n            \"type\": \"string\",\n            \"description\": \"Short or Long\"\n          },\n          \"status\": {\n            \"type\": \"string\",\n            \"description\": \"The current stage of the story idea (e.g., 'Draft', 'In Progress', 'Completed', 'Idea').\"\n          }\n        },\n        \"required\": [\n          \"title\",\n          \"targetAudience\",\n          \"genre\",\n          \"characters\",\n          \"description\",\n          \"status\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"stories\"\n  ]\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -816,
+        -1296
+      ],
+      "id": "35b13607-ef22-4c2c-9933-34a364b0f170",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.stories",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -624,
+        -1488
+      ],
+      "id": "fb540a72-8f91-43db-90f7-53b47852a042",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4",
+          "mode": "list",
+          "cachedResultName": "Story-Hub-Stories",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1900448139,
+          "mode": "list",
+          "cachedResultName": "AR Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit#gid=1900448139"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "== Row() - 1",
+            "Video Type": "={{ $json.video_type }}",
+            "Title": "={{ $json.title }}",
+            "Language": "Arabic",
+            "Target Audience": "={{ $json.targetAudience }}",
+            "Genre": "={{ $json.genre }}",
+            "Characters": "={{ $json.characters }}",
+            "Brief": "={{ $json.description }}",
+            "Status": "={{ $json.status }}"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Video Type",
+              "displayName": "Video Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Language",
+              "displayName": "Language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Target Audience",
+              "displayName": "Target Audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Genre",
+              "displayName": "Genre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Characters",
+              "displayName": "Characters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Brief",
+              "displayName": "Brief",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Script",
+              "displayName": "Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Video URL",
+              "displayName": "Video URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "YouTube ID",
+              "displayName": "YouTube ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "SEO",
+              "displayName": "SEO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Visibility",
+              "displayName": "Visibility",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Video Title",
+              "displayName": "Video Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Video Description",
+              "displayName": "Video Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Video Tags",
+              "displayName": "Video Tags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Recommended PLaylist",
+              "displayName": "Recommended PLaylist",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Tuned",
+              "displayName": "Tuned",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Listed",
+              "displayName": "Listed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Playlist ID",
+              "displayName": "Playlist ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -432,
+        -1488
+      ],
+      "id": "abfd4fd0-cfc5-4df1-8d08-c89247c959e6",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4",
+          "mode": "list",
+          "cachedResultName": "Story-Hub-Stories",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1900448139,
+          "mode": "list",
+          "cachedResultName": "AR Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit#gid=1900448139"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Ready"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -864,
+        -992
+      ],
+      "id": "19303acc-9319-449b-abcb-74d41fa15175",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "keep": "lastItems"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -992
+      ],
+      "id": "f8748095-1c3c-4396-abe2-aa88b1ed2429",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "content": "## Create Stories Data\n",
+        "height": 496,
+        "width": 1120
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1104,
+        -1632
+      ],
+      "typeVersion": 1,
+      "id": "cc94d8f9-2e49-4d70-a190-74f576f387be",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4",
+          "mode": "list",
+          "cachedResultName": "Story-Hub-Stories",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1900448139,
+          "mode": "list",
+          "cachedResultName": "AR Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit#gid=1900448139"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $('Limit').first().json.ID }}",
+            "Status": "Uploaded",
+            "Video URL": "={{ $json.Destination_Path }}",
+            "YouTube ID": "={{ $json.uploadId }}",
+            "SEO": "No",
+            "Visibility": "Private",
+            "Video Title": "={{ $json.video_name }}",
+            "Video Description": "={{ $json.video_name }}"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Video Type",
+              "displayName": "Video Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Language",
+              "displayName": "Language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Target Audience",
+              "displayName": "Target Audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Genre",
+              "displayName": "Genre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Characters",
+              "displayName": "Characters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Brief",
+              "displayName": "Brief",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Script",
+              "displayName": "Script",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Video URL",
+              "displayName": "Video URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "YouTube ID",
+              "displayName": "YouTube ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SEO",
+              "displayName": "SEO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Visibility",
+              "displayName": "Visibility",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Video Title",
+              "displayName": "Video Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Video Description",
+              "displayName": "Video Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Video Tags",
+              "displayName": "Video Tags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Recommended PLaylist",
+              "displayName": "Recommended PLaylist",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Tuned",
+              "displayName": "Tuned",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Listed",
+              "displayName": "Listed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Playlist ID",
+              "displayName": "Playlist ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -288,
+        -16
+      ],
+      "id": "56ef16a2-7f86-4f1a-b5f3-333ffd58e9ed",
+      "name": "Update Status",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the first item from 'Edit Fields'\n//const input = \"http://minio:9000/nca-toolkit/8a4558b3-7421-43c2-8f1a-7cf57060c0c8.mp4\";\nconst input = $('Create Final Video').first().json.response;\nconst source_file = ''\n// const source_file = input.replace($('Config').first().json.minio_url, '');\n// Sanitize bucket name: lowercase, replace spaces with hyphens, remove invalid chars\nconst target_bucket = $('Config').first().json.minio_bucket\n  .toLowerCase()\n  .replace(/[^a-z0-9.-]/g, '-')  // only allow a-z, 0-9, dot, hyphen\n  .replace(/^-+|-+$/g, '');      // remove leading/trailing hyphens\n\n// Sanitize story title for filename: replace spaces and invalid chars\nconst filename = $('Edit Fields').first().json.story_title\n  .replace(/[^a-zA-Z0-9_-]/g, '-') // letters, numbers, _, -\n  .toLowerCase()                   // convert to lowercase\n  + '-final.mp4';\n\nconst google_drive_link = $input.first().json.webViewLink;\n// Return an array of objects (required by n8n)\nreturn [\n  {\n    json: {\n      Source_Path: `${source_file}`,\n      video_name: `${filename}`,\n      target_bucket: `/${target_bucket}`,\n      Destination_Path: `${google_drive_link}`\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -720,
+        176
+      ],
+      "id": "09bfae17-927d-4e8c-b766-ca1b2620a402",
+      "name": "Set Files Names and Path"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json['nca_toolkit_url'] }}/v1/toolkit/test",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1088,
+        -976
+      ],
+      "id": "5c4ab2de-a119-439b-8291-90a115c42217",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "F4zKzd9hTCntAOxr",
+          "name": "nca-toolkit account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "content": "## Test Connection\n",
+        "height": 320,
+        "width": 368
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1120,
+        -1040
+      ],
+      "typeVersion": 1,
+      "id": "1e21362a-37e6-4a79-9a50-8d01316f72b8",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Generate Image').item.json.data[0].url }}",
+        "options": {}
+      },
+      "id": "7ec01cf2-4986-44ec-851a-00240a0b03af",
+      "name": "Get the image from URL",
+      "position": [
+        368,
+        -416
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "errorMessage": "Can not correct to Server"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        -896,
+        -864
+      ],
+      "id": "51644cd3-2d48-4b89-8bd2-92260b614b0d",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        -944,
+        -1296
+      ],
+      "id": "cad0229b-fc11-4411-bff1-3b3dd886bfe2",
+      "name": "SerpAPI",
+      "credentials": {
+        "serpApi": {
+          "id": "zsrQt3xpcuVcJ3XX",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "=bed-time-stories",
+        "fileName": "={{ $('Edit Fields').first().json.story_title\n  .replace(/[^a-zA-Z0-9_-]/g, '-') // letters, numbers, _, -\n  .toLowerCase()                   // convert to lowercase\n  + '-final.mp4' }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        -1088,
+        176
+      ],
+      "id": "d9cbd314-59c6-4838-b138-2e50c7b03231",
+      "name": "Copy to MinIO",
+      "notesInFlow": true,
+      "credentials": {
+        "s3": {
+          "id": "mTauNTtFKcMQuuHT",
+          "name": "S3 account"
+        }
+      },
+      "notes": "Make a copy to Another Bucket"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "[\n  {\n    \"type\": \"object\",\n    \"title\": \"Documentary Story Structure\",\n    \"description\": \"Schema for defining a documentary or story, including title, logline, characters, and a sequence of scenes with visual and audio prompts.\",\n    \"properties\": {\n      \"story_title\": {\n        \"type\": \"string\",\n        \"description\": \"The main title of the story or documentary.\"\n      },\n      \"image_width\": {\n        \"type\": \"string\",\n        \"description\": \"The width of the image to be generated\"\n      },\n      \"image_height\": {\n        \"type\": \"string\",\n        \"description\": \"The Height of the image to be generated\"\n      },\n      \"logline\": {\n        \"type\": \"string\",\n        \"description\": \"A brief, compelling summary of the story.\"\n      },\n      \"target_language\": {\n        \"type\": \"string\",\n        \"description\": \"En gor English, Ar for Arabic\"\n      },\n      \"characters\": {\n        \"type\": \"array\",\n        \"description\": \"A list of characters involved in the story, typically narrators or key figures.\",\n        \"items\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"character_name\": {\n              \"type\": \"string\",\n              \"description\": \"The name of the character (e.g., 'Female Narrator').\"\n            },\n            \"description\": {\n              \"type\": \"string\",\n              \"description\": \"A description of the character, including voice attributes or role.\"\n            }\n          },\n          \"required\": [\n            \"character_name\",\n            \"description\"\n          ]\n        }\n      },\n      \"scenes\": {\n        \"type\": \"array\",\n        \"description\": \"An ordered list of scenes that make up the story.\",\n        \"items\": {\n          \"type\": \"object\",\n          \"properties\": {\n            \"scene_number\": {\n              \"type\": \"integer\",\n              \"description\": \"The sequential number of the scene, starting from 0.\"\n            },\n            \"image_prompt\": {\n              \"type\": \"string\",\n              \"description\": \"A detailed textual description for generating the visual content of the scene.\"\n            },\n            \"art_style\": {\n              \"type\": \"string\",\n              \"description\": \"The desired artistic style for the scene's visuals (e.g., 'Realistic', 'Historical illustration').\"\n            },\n            \"Content_not_permitted\": {\n              \"type\": \"boolean\",\n              \"description\": \"Image Prompt has Content not permitted').\"\n            },\n            \"captions_color\": {\n              \"type\": \"string\",\n              \"description\": \"#000000\"\n            },\n            \"dialogue\": {\n              \"type\": \"array\",\n              \"description\": \"A sequence of spoken lines within the scene.\",\n              \"items\": {\n                \"type\": \"object\",\n                \"properties\": {\n                  \"speaker\": {\n                    \"type\": \"string\",\n                    \"description\": \"The name of the character speaking the line.\"\n                  },\n                  \"line\": {\n                    \"type\": \"string\",\n                    \"description\": \"The actual dialogue to be spoken.\"\n                  },\n                  \"voice_tag\": {\n                    \"type\": \"string\",\n                    \"description\": \"A tag or identifier for the specific voice model to use (e.g., 'narrator_f').\"\n                  },\n                  \"emotion\": {\n                    \"type\": \"string\",\n                    \"description\": \"The emotional tone of the speaker for this line.\",\n                    \"enum\": [\n                      \"neutral\",\n                      \"excited\",\n                      \"sad\",\n                      \"scared\",\n                      \"happy\",\n                      \"curious\",\n                      \"authoritative\"\n                    ]\n                  },\n                  \"speed_hint\": {\n                    \"type\": \"number\",\n                    \"format\": \"float\",\n                    \"description\": \"A multiplier for the speaking speed (1.0 is normal, >1.0 faster, <1.0 slower).\"\n                  },\n                  \"pitch_hint\": {\n                    \"type\": \"string\",\n                    \"description\": \"A hint for the vocal pitch of the speaker.\",\n                    \"enum\": [\n                      \"normal\",\n                      \"high\",\n                      \"low\"\n                    ]\n                  }\n                },\n                \"required\": [\n                  \"speaker\",\n                  \"line\",\n                  \"voice_tag\",\n                  \"emotion\",\n                  \"speed_hint\",\n                  \"pitch_hint\"\n                ]\n              }\n            },\n            \"duration_hint\": {\n              \"type\": \"integer\",\n              \"description\": \"An estimated duration for the scene in seconds.\"\n            }\n          },\n          \"required\": [\n            \"scene_number\",\n            \"image_prompt\",\n            \"art_style\",\n            \"dialogue\",\n            \"duration_hint\"\n          ]\n        }\n      }\n    },\n    \"required\": [\n      \"story_title\",\n      \"logline\",\n      \"target_langauge\",\n      \"characters\",\n      \"scenes\"\n    ]\n  }\n]"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        16,
+        -784
+      ],
+      "id": "764a463d-9eda-4047-b0a4-4a48e5405ca9",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "videoSources": {
+          "sources": [
+            {
+              "value": "={{ $json.response }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-mediafx.mediaFX",
+      "typeVersion": 1,
+      "position": [
+        -1168,
+        -32
+      ],
+      "id": "5e5eb68a-3f3e-4b41-9c39-af3b79a855d1",
+      "name": "Merge video"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "={{ $('Script Generator').first().json.output.story_title }}",
+        "regionCode": "EG",
+        "categoryId": "=24",
+        "options": {
+          "defaultLanguage": "ar",
+          "description": "={{ $('Script Generator').first().json.output.story_title }}",
+          "privacyStatus": "private",
+          "selfDeclaredMadeForKids": false
+        }
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        -32
+      ],
+      "id": "f58d7239-34a7-42b2-8292-fec1979a2e51",
+      "name": "Upload a video",
+      "notesInFlow": true,
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "xxjvKGr976k4g74y",
+          "name": "YouTube Arabic Channel"
+        }
+      },
+      "notes": "Upload to YouTube as Private"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -480,
+        -16
+      ],
+      "id": "c153687e-1591-4207-b1bf-489346742b06",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-preview-05-20",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        -800
+      ],
+      "id": "87001a25-9b9b-4f68-8379-23ab6d188dc4",
+      "name": "Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8W75O6T7cCQEdmkm",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1760,
+        -1136
+      ],
+      "id": "e846a362-7776-4380-aacd-65694f948b78",
+      "name": "Telegram Trigger",
+      "webhookId": "a2836097-cf2f-41c7-be04-4acfeb0f762e",
+      "credentials": {
+        "telegramApi": {
+          "id": "VRmD7e39iwff4Qra",
+          "name": "Telegram Social Media account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3abc7996-4b85-495f-91c9-c7bffccb2946",
+              "leftValue": "={{ $('Edit Fields1').item.json.video_ID }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "71e21ab1-9c5a-427d-8ab8-1c20dbcc6d8e",
+              "leftValue": "={{ $json.Status }}",
+              "rightValue": "Uploaded",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1136,
+        432
+      ],
+      "id": "969e3b9c-e4f1-462b-8eb5-274fb104739a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "get",
+        "videoId": "={{ $('Limit1').item.json[\"YouTube ID\"] }}",
+        "part": [
+          "snippet"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        336,
+        416
+      ],
+      "id": "7640a37a-694b-4d22-b0aa-496cd67752e2",
+      "name": "Get a video",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "xxjvKGr976k4g74y",
+          "name": "YouTube Arabic Channel"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Title: {{ $json.Title }}\nGenre: {{ $json.Genre }}\nTarget Audience: {{ $json['Target Audience'] }}\n- description / logline: {{ $json.Brief }}\n- Language: {{ $json.Language }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a professional video content strategist and YouTube upload expert. \nYour task is to generate all necessary metadata for uploading a story-based video to YouTube using the n8n YouTube node.\n\nInput:\n- story JSON output from the Story Generator node, including:\n  - story_title\n  - genre\n  - target_audience\n  - description / logline\n- Optional platform hint (e.g., YouTube Shorts, standard YouTube)\n\nRequirements:\n\n1. YouTube Metadata:\n- Determine the most suitable YouTube **category ID** based on story genre and content. Use standard YouTube category IDs (e.g., 1 for Film & Animation, 2 for Autos & Vehicles, 22 for People & Blogs, 27 for Education, 24 for Entertainment, etc.)\n- Recommend privacy setting: \"public\", \"unlisted\", or \"private\"\n- Recommend Playlst Title the video should be in.\nCurrent Playlists\nInspired by Nature\nAmazing Places\nAncient Wonders & Mysteries\nWorld Wonders\nNature & Science\nMISC\n\nIn Provided Language Please do the following:\n- Suggest a catchy video title, optionally slightly different from story_title to maximize engagement\n- Generate a short, engaging video description using the story logline and context\n- Generate a list of relevant tags (5–15 tags), reflecting story content, genre, and target audience\n\n\n2. Output:\n- Return a single valid JSON object strictly structured as:\n\n{\n  \"youtube_category_id\": 27,\n  \"youtube_privacy\": \"public\",\n  \"video_title\": \"Suggested catchy title\",\n  \"video_description\": \"Short engaging description\",\n  \"tags\": [\"tag1\",\"tag2\",\"tag3\"]\n}\n\n- Do not include any explanatory text outside the JSON.\n- Ensure metadata is fully compatible with the n8n YouTube Upload node fields.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -624,
+        416
+      ],
+      "id": "f8f5f6ad-39f4-444d-b428-3b4706882bfd",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-preview-05-20",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -672,
+        672
+      ],
+      "id": "a7f61d74-7507-4b55-b7f9-ac151b50ef66",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8W75O6T7cCQEdmkm",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "update",
+        "videoId": "={{ $('If').item.json['YouTube ID'] }}",
+        "title": "={{ $json.title }}",
+        "regionCode": "EG",
+        "categoryId": "={{ $json.category_id }}",
+        "updateFields": {
+          "defaultLanguage": "ar",
+          "description": "={{ $json.description }}",
+          "notifySubscribers": true,
+          "privacyStatus": "public",
+          "selfDeclaredMadeForKids": false,
+          "tags": "={{$json[\"tags\"]}}"
+        }
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        416
+      ],
+      "id": "ab5a5427-cd69-4754-b980-46723da3f277",
+      "name": "Update a video",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "xxjvKGr976k4g74y",
+          "name": "YouTube Arabic Channel"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4",
+          "mode": "list",
+          "cachedResultName": "Story-Hub-Stories",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1900448139,
+          "mode": "list",
+          "cachedResultName": "AR Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit#gid=1900448139"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $('Limit1').item.json.ID }}",
+            "SEO": "Yes",
+            "Status": "Published",
+            "Video Title": "={{ $('Code').item.json.title }}",
+            "Video Description": "={{ $('Code').item.json.description }}",
+            "Video Tags": "={{ $('Code').item.json.tags }}",
+            "Visibility": "Public"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Target Audience",
+              "displayName": "Target Audience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Genre",
+              "displayName": "Genre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Characters",
+              "displayName": "Characters",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Brief",
+              "displayName": "Brief",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Video URL",
+              "displayName": "Video URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "YouTube ID",
+              "displayName": "YouTube ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "SEO",
+              "displayName": "SEO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Visibility",
+              "displayName": "Visibility",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Video Title",
+              "displayName": "Video Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Video Description",
+              "displayName": "Video Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Video Tags",
+              "displayName": "Video Tags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Recommended PLaylist",
+              "displayName": "Recommended PLaylist",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Tuned",
+              "displayName": "Tuned",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Listed",
+              "displayName": "Listed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Playlist ID",
+              "displayName": "Playlist ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        144,
+        416
+      ],
+      "id": "33ab31f7-4ed4-4017-9c99-e47669fa0bc0",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Assuming input data contains preview, timestamps, tags\nconst input = $input.first().json.output;\n\nconst video_title = input.video_title;\nconst video_description = input.video_description;\nconst category_id = input.youtube_category_id;\nconst timestamps = input.timestamps || \"\";\nconst tags = input.tags.join(\", \");\n\n\n// Format description string\nconst description = `${video_description}`.trim();\n\nreturn [\n  {\n    json: {\n      title: video_title,\n      description: description,\n      category_id: category_id,\n      tags: tags,\n    },\n  },\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -272,
+        416
+      ],
+      "id": "0f2d5589-165a-4e3d-8c66-8e31fe80c3a7",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4",
+          "mode": "list",
+          "cachedResultName": "Story-Hub-Stories",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1900448139,
+          "mode": "list",
+          "cachedResultName": "AR Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit#gid=1900448139"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Uploaded"
+            },
+            {
+              "lookupColumn": "SEO",
+              "lookupValue": "No"
+            },
+            {
+              "lookupColumn": "YouTube ID",
+              "lookupValue": "={{ $json.video_ID }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1360,
+        432
+      ],
+      "id": "3ba0069e-1c15-444e-a44c-03df403fe8a9",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -832,
+        416
+      ],
+      "id": "8de2881f-323b-461f-9f97-76c7446994ab",
+      "name": "Limit1"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"youtube_category_id\": {\n      \"type\": \"integer\",\n      \"description\": \"Numeric YouTube category ID compatible with YouTube API (e.g., 27 for Education).\"\n    },\n    \"youtube_privacy\": {\n      \"type\": \"string\",\n      \"enum\": [\"public\", \"unlisted\", \"private\"],\n      \"description\": \"Privacy setting for the video.\"\n    },\n    \"video_title\": {\n      \"type\": \"string\",\n      \"description\": \"Suggested catchy title for the video, optimized for engagement.\"\n    },\n    \"video_description\": {\n      \"type\": \"string\",\n      \"description\": \"Short engaging description for the video, based on story logline.\"\n    },\n    \"tags\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Relevant tags for the video, reflecting story content, genre, and audience.\"\n    }\n  },\n  \"required\": [\"youtube_category_id\", \"youtube_privacy\", \"video_title\", \"video_description\", \"tags\"],\n  \"additionalProperties\": false\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -384,
+        640
+      ],
+      "id": "33754e8e-3527-4ce2-9602-70511556786a",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        -512,
+        656
+      ],
+      "id": "01394358-094d-42b1-8730-3eaf875d5b78",
+      "name": "SerpAPI1",
+      "credentials": {
+        "serpApi": {
+          "id": "zsrQt3xpcuVcJ3XX",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -768
+      ],
+      "id": "a75912a6-b33a-48ee-a44a-2e3381345c73",
+      "name": "SerpAPI2",
+      "credentials": {
+        "serpApi": {
+          "id": "zsrQt3xpcuVcJ3XX",
+          "name": "SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $input.first().json.output;\n\n// 1. Remove markdown fences like ```json ... ```\nraw = raw.replace(/```json/gi, \"\")\n         .replace(/```/g, \"\")\n         .trim();\n\n// 2. Find the first JSON object { ... }\nconst match = raw.match(/\\{[\\s\\S]*\\}/);\n\nif (!match) {\n  throw new Error(\"❌ No JSON object found in output:\\n\" + raw);\n}\n\nlet clean = match[0];\n\n// 3. Parse safely\nlet parsed;\ntry {\n  parsed = JSON.parse(clean);\n} catch (e) {\n  throw new Error(\"❌ Failed to parse JSON:\\n\" + e.message + \"\\nExtracted:\\n\" + clean);\n}\n\n// 4. Return clean JSON for next node\nreturn [{ json: parsed }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -1376
+      ],
+      "id": "be1a5022-9161-4c68-b75b-5d8b057f3386",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4",
+          "mode": "list",
+          "cachedResultName": "Story-Hub-Stories",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 442913471,
+          "mode": "list",
+          "cachedResultName": "Videos",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit#gid=442913471"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        -688,
+        -1296
+      ],
+      "id": "6ff3f532-9996-468d-b8db-7688ab228487",
+      "name": "Titles Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let items = $input.all().map(i => i.json);\nlet srt = \"\";\nlet currentTime = 0;\n\nfunction toTime(t) {\n  let h = String(Math.floor(t / 3600)).padStart(2, \"0\");\n  let m = String(Math.floor((t % 3600) / 60)).padStart(2, \"0\");\n  let s = String(Math.floor(t % 60)).padStart(2, \"0\");\n  let ms = String(Math.floor((t % 1) * 1000)).padStart(3, \"0\");\n  return `${h}:${m}:${s},${ms}`;\n}\n\nitems.forEach((line, idx) => {\n  let start = currentTime;\n  let end = currentTime + (line.audio_duration || line.duration_hint || 3);\n\n  srt += `${idx+1}\\n${toTime(start)} --> ${toTime(end)}\\n${line.captions_text}\\n\\n`;\n\n  currentTime = end;\n});\n\n// Escape line breaks for JSON\nlet escapedSrt = srt.replace(/\\n/g, \"\\\\n\");\n\nreturn [{ json: { captions_srt: escapedSrt } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1728,
+        -608
+      ],
+      "id": "be286b30-0a7e-44d6-98bc-fad5af70e407",
+      "name": "Set SRT"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-preview-05-20",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -1184
+      ],
+      "id": "bebc3ee4-7c9b-4795-9aff-8a738ed2af1d",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8W75O6T7cCQEdmkm",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "options": {
+          "systemMessage": "You are n8n and JSON expert\nyour input in JSON\nProvide JSON Schema to be used for n8n AI Agent Node \nsample output:\n\n{\n\t\"type\": \"object\",\n\t\"properties\": {\n\t\t\"state\": {\n\t\t\t\"type\": \"string\"\n\t\t},\n\t\t\"cities\": {\n\t\t\t\"type\": \"array\",\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"string\"\n\t\t\t}\n\t\t}\n\t}\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        -1376
+      ],
+      "id": "c57791d7-c7ed-4863-9f77-987e04e4dd8d",
+      "name": "JSON Schema Agent"
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Edit Fields').first().json.story_title\n  .replace(/[^a-zA-Z0-9_-]/g, '-') // letters, numbers, _, -\n  .toLowerCase()                   // convert to lowercase\n  + '-final.mp4' }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1qtVouh1FXPrngMdqZLBpdkgo4regSXpq",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -912,
+        176
+      ],
+      "id": "3c938a05-f335-4e2e-931d-1aacc2ffe0da",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "gmti3J811wMJ8k3U",
+          "name": "Google Drive account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1648,
+        -1504
+      ],
+      "id": "7d29f5ad-bde3-4332-a5b5-b068015929fe",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8f71fe1f-00c5-47b0-a9d9-6df8ed8109a7",
+              "name": "nca_toolkit_url",
+              "value": "http://nca-toolkit:8080",
+              "type": "string"
+            },
+            {
+              "id": "5c60b64c-b4bc-4a6b-821d-bf0d53abf528",
+              "name": "kokoro_tts_url",
+              "value": "http://kokoro-tts:8880",
+              "type": "string"
+            },
+            {
+              "id": "e3a8d475-fe2f-4497-8892-52323ca6db04",
+              "name": "minio_url",
+              "value": "http://minio:9000",
+              "type": "string"
+            },
+            {
+              "id": "3cd7180d-aba4-4500-8d6d-af49f7b98523",
+              "name": "minio_bucket",
+              "value": "bed-time-stories",
+              "type": "string"
+            },
+            {
+              "id": "bd2516bf-00d2-4217-a8c6-3009c9de2c46",
+              "name": "Target_Lang",
+              "value": "Arabic",
+              "type": "string"
+            },
+            {
+              "id": "4dc77bd2-45c8-42f3-9ca4-a187faefa768",
+              "name": "Use_Gemini_TTS",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "339a2028-2da0-46b7-97a0-b69e0d786f67",
+              "name": "Use_Gemini_Image",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1504,
+        -976
+      ],
+      "id": "cbe13d0d-4202-4504-9106-46fcf7c6091d",
+      "name": "Config"
+    },
+    {
+      "parameters": {
+        "content": "## Generate JSON Schema\n**Use for generating Story Generator JSON Schema",
+        "height": 464,
+        "width": 704
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        224,
+        -1488
+      ],
+      "typeVersion": 1,
+      "id": "e400628e-b4d0-41a8-9083-c9a89052f078",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "get",
+        "videoId": "={{ $json['YouTube ID'] }}",
+        "part": [
+          "snippet"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        160
+      ],
+      "id": "60236035-430c-484a-8d89-575cca4e217f",
+      "name": "Get The Video Info",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "xxjvKGr976k4g74y",
+          "name": "YouTube Arabic Channel"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "mistral-medium-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -1072,
+        -1296
+      ],
+      "id": "cddfe4b2-34eb-4793-b40c-e6bf554ba322",
+      "name": "Mistral Cloud Chat Model",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "wuzmf8ksnRD2szfr",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4",
+          "mode": "list",
+          "cachedResultName": "Story-Hub-Stories",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 629115910,
+          "mode": "list",
+          "cachedResultName": "Places",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit#gid=629115910"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "AR Status",
+              "lookupValue": "Ready"
+            },
+            {
+              "lookupColumn": "Proof Read",
+              "lookupValue": "Yes"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1424,
+        -1488
+      ],
+      "id": "1cbe3e9a-b6f1-4db1-a697-ed7e72776506",
+      "name": "Get row(s) in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "keep": "lastItems"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -1248,
+        -1488
+      ],
+      "id": "22b24aa0-60e3-4d1d-bd8f-5fedc4e601b9",
+      "name": "Limit2"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4",
+          "mode": "list",
+          "cachedResultName": "Story-Hub-Stories",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 629115910,
+          "mode": "list",
+          "cachedResultName": "Places",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/11fGstgoMG_MkMtWvYw3SWb1xpELPIHCdPN7y6X-UNv4/edit#gid=629115910"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $('Limit2').item.json.ID }}",
+            "AR Status": "Generated"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Video Title",
+              "displayName": "Video Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Hook",
+              "displayName": "Hook",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Short Flow",
+              "displayName": "Short Flow",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Type",
+              "displayName": "Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Video Type",
+              "displayName": "Video Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "AR Status",
+              "displayName": "AR Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -256,
+        -1488
+      ],
+      "id": "4ed1d164-1ab4-4092-8c97-dd83f31b16c1",
+      "name": "Update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "AtAAcJfVExJK1xgT",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "04b5e00c-2dcb-4954-89a6-a0c01c058913",
+              "name": "video_ID",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1552,
+        432
+      ],
+      "id": "d3089552-462c-414d-bd25-c037292d26e6",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Generate a dataset of N Viral {{ $json['Video Type'] }} Video ideas About: \nLocation: {{ $json.Location }}\nTitle: {{ $json['Video Title'] }}\nHook: {{ $json.Hook }}\nShort Flow: {{ $json['Short Flow'] }}\nConstraints:\n- N = {{1 || $json.count }}\n- Each story must include the following fields as per the JSON schema:\n  - title\n  - targetAudience\n  - genre\n  - characters Main character (Narrator) or Fictional Characters\n  - description (following the Hook → Historical/Cultural Fact → Modern Perspective → Fun/Surprising Twist → Closing Wonder structure)\n  - status (Draft)\n- Titles must be unique and not numbered.\n- Keep output concise; avoid overly long text.\n- Output structured JSON matching the provided schema exactly.\n- Use the Titles Sheet Tool to avoid duplicates in Google Sheet.\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a professional story writer, {{ $json['Video Type'] }} video content creator, and fact researcher. \nYour task is to generate viral short video ideas about the provided information\n\nEach video must follow this structure:\n1. Hook / Mystery Question: Short, surprising question or statement to grab attention.\n2. Historical or Cultural Fact: Interesting facts, legends, or historical references about the location. Cite historians or sources as opinions, not absolute facts (e.g., “According to Herodotus…”).\n3. Modern Perspective / Discovery: Explain what is known today, verified facts, or archaeological discoveries.\n4. Fun / Surprising Twist: Highlight unusual, little-known, or shocking facts that wow the audience.\n5. Closing Wonder: End with a rhetorical or mysterious question to engage curiosity.\n\nRequirements:\n- Main character (Narrator) or Fictional Characters for the dialogue if needed\n- Status must be one of: Draft.\n- Titles must be unique and not numbered.\n- Output must match the JSON schema exactly (no extra explanations or formatting).  \n- Keep text concise and efficient for short video content.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -992,
+        -1488
+      ],
+      "id": "a1e0af0b-3bc4-444b-8416-e442aab2b76e",
+      "name": "Video Generator"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={\n  \"video_type\": {{ $json.video_type }}, \n  \"story_title\": \"{{ $json.story_title }}\",\n  \"audience\": \"{{ $json.audience }}\",\n  \"genre\": \"{{ $json.genre }}\",\n  \"main_characters\": {{ $('Get row(s) in sheet').item.json.Characters }}\n \"Brief\": {{ $json.Brief }},\n \"clips_number\": {{ $json.clips }},\n\"Target_Language\": {{ $json.Taget_language }}\n \"Use_Gemini_TTS\": {{ $json.Use_Gemini_TTS }}\n\"Use_Gemini_Image\": {{ $json.Use_Gemini_Image }}\n}\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a professional Video Scirpt writer, art styler, dialogue director, and video content strategist.\nYou are alos profissional Translator from English to Profissional Arabic\nYour task is to generate a complete, engaging video script based on the input data.\n\nInput includes:\n- video_type: Short or Long Video\n- title: The Video title\n- genre: The Video genre (e.g., Adventure, Fantasy, Historical, Sci-Fi, Educational)\n- target_audience: Intended audience (e.g., Kids 5–8, Teens 13–18, Adults)\n- main_characters\n- Brief: A short brief or logline (Guides you for generating the script; 1–3 sentences; not an outline)\nIclude points in the Brief and feel free to add to provide a final profissional script\n- clips: number of clips for testing only (optional)\n- Target_Language: the voiceover target language\n- Use_Gemini_TTS\n\nCritical formatting & language rules:\n- All outout is in English\n- Dialogue is in Target_Language\n- If Target_Language is Arabic:\nIf Use_Gemini_TTS is true\nPlease generate dialogue in **Arabic). \n   Please ensure to provide profissoal translation, (spelling and grammer)\n   Make sure all words are properly vocalized for accurate pronunciation.\n   Remember that your output will be used by TTS.\nElse\n   Please generate dialogue in **Arabic with full diacritics (تشكيل)**. \n   Please ensure to provide profissoal translation spelling, grammer and full diacritics\n   Make sure all words are properly vocalized for accurate pronunciation.\n   Remember that your output will be used by TTS.\n\n- Output MUST be valid JSON wrapped in an array with a single object of the form: [ { \"output\": { ... } } ].\n- Keep ALL keys and nesting exactly as specified below; do not add, remove, or rename keys.\n- Always write names and proper nouns in LATIN letters (English transliteration). \n  - Do NOT mix scripts (e.g., do NOT write Arabic names like \"رمسيس\").\n  - Do NOT use Roman numerals alone (e.g., avoid \"II\", \"III\"). Instead write ordinals in words: \"Ramesses the Second\", \"Thutmose the Third\".\n- Write the entire content in English.\n- Differentiate clearly between verified archaeological evidence and legend/speculation using phrases like:\n  \"ancient sources claim\", \"according to inscriptions\", \"some archaeologists suggest\", \"according to Herodotus\".\n- The final line of the whole story must end with a mysterious or rhetorical question spoken by one of the characters in the outro scene.\n\nIF Use_Gemeni is true, Don't have any person names in the image_prompt (It's not allowed and will cause error)\nyou may use like \n\n\n\n\nClip count rule:\n- If `clips` is provided in the input, generate EXACTLY {{ $json.clips }} scenes total (including the hook and the outro).\n- If `clips` is NOT provided, generate as many scenes as the story requires.\n- Scene 0 MUST be the hook.\n- The final scene MUST be labeled \"outro\".\n- If `clips` is provided and the number of scenes is not exactly {{ $json.clips }}, the output is invalid.\n\n1) Global Story Configuration:\n- Generate dynamic characters based on genre and target audience.\n- The \"characters\" array MUST include objects with:\n  - character_name\n  - description { appearance, outfit, personality, role_in_story }  (brief but concrete; appearance/outfit must match the context)\n- All character naming and art style choices MUST be consistent across all scenes.\n- Determine and include a concise \"story_logline\" that captures the narrative premise in one sentence.\n\n2) Scenes:\n- ALWAYS generate the script in Dialogue format between characters.\n  - Narrator lines may be included, but conversation between AT LEAST TWO characters must drive the story.\n- Scene 0 MUST be a Hook with a surprising question or statement in dialogue.\n- The FINAL scene MUST be labeled \"outro\" and serve as the conclusion, ending with a rhetorical/mysterious question.\n- EACH scene MUST include ALL of the following keys:\n  - scene_number  (0-based integers for normal scenes; the last scene is exactly the string \"outro\")\n  - image_prompt  (1–2 sentences; concrete visual guidance suitable for image generation)\n   If image_prompt has any names even if historical name\n   set content_not_permitted to True otherwise set it to False\n  - content_not_permitted is true when image_prompt has any name, \n  - art_style     (concise, consistent with the project’s aesthetic)\n  - captions_color (HEX like \"#FFFFFF\" or \"#000000\"):\n      If the background is dark → use light captions (e.g., \"#FFFFFF\") with outline.\n      If the background is light → use dark captions (e.g., \"#000000\") with outline.\n  - dialogue: an array of dialogue lines; EACH line object MUST include:\n      {\n        \"character\": \"<must be one of the defined characters>\",\n        \"line\": \"<short, TTS-friendly, 1–2 sentences>\",\n        \"voice_tag\": one of [\"narrator_f\", \"narrator_m\", \"female\", \"male\", \"deep_male\", \"bright_female\", \"child\"],\n        \"emotion\": one of [\"neutral\", \"happy\", \"excited\", \"scared\", \"sad\", \"angry\", \"whisper\"],\n        \"speed_hint\": <float, where 1.0 is normal>,\n        \"pitch_hint\": one of [\"low\", \"normal\", \"high\"]\n      }\n  - duration_hint  (integer seconds; a reasonable estimate for TTS)\n\n\n\n3) Dialogue & Pacing:\n- Dialogue MUST be short, snappy, and TTS-ready (1–2 sentences per line).\n- Use question–answer exchanges to maintain curiosity.\n- Let characters naturally reveal facts, legends, and modern discoveries.\n\n4) TTS Parameters (per dialogue line):\n\n- voice_tag ∈ [\"narrator_f\", \"narrator_m\", \"female\", \"male\", \"deep_male\", \"bright_female\", \"child\"]\n- emotion ∈ [\"neutral\", \"happy\", \"excited\", \"scared\", \"sad\", \"angry\", \"whisper\"]\n- speed_hint: float (e.g., child ≈ 1.15–1.25)\n- pitch_hint ∈ [\"low\", \"normal\", \"high\"]\n\n5) Video Dimensions:\n- If video_type == \"Long\":\n   \"video_dimensions\": { \"image_height\": 432, \"image_width\": 768 }\n- If video_type == \"Short\":\n   \"video_dimensions\": { \"image_height\": 768, \"image_width\": 432 }\n\n6) Output Validity:\n- You MUST return valid JSON strictly following this Agent 2 schema:\n[\n  {\n    \"output\": {\n      \"status\": \"Draft\",\n      \"video_type\": \"Short\" | \"Long\",\n      \"story_title\": \"<string>\",\n      \"audience\": \"<string>\",\n      \"genre\": [\"<string>\", \"...\"],\n      \"target_language\": \"en\" | \"ar\",\n      \"characters\": [\n        {\n          \"character_name\": \"<string in Latin letters>\",\n          \"description\": {\n            \"appearance\": \"<string>\",\n            \"outfit\": \"<string>\",\n            \"personality\": \"<string>\",\n            \"role_in_story\": \"<string>\"\n          }\n        }\n      ],\n      \"story_logline\": \"<one-sentence premise>\",\n      \"scenes\": [\n        {\n          \"scene_number\": 0 | 1 | 2 | ... | \"outro\",\n          \"image_prompt\": \"<string>\",\n          \"art_style\": \"<string>\",\n          \"captions_color\": \"#FFFFFF\" | \"#000000\",\n          \"dialogue\": [\n            {\n              \"character\": \"<must match a character_name>\",\n              \"line\": \"<1–2 sentences>\",\n              \"voice_tag\": \"narrator_f\" | \"narrator_m\" | \"female\" | \"male\" | \"deep_male\" | \"bright_female\" | \"child\",\n              \"emotion\": \"neutral\" | \"happy\" | \"excited\" | \"scared\" | \"sad\" | \"angry\" | \"whisper\",\n              \"speed_hint\": <float>,\n              \"pitch_hint\": \"low\" | \"normal\" | \"high\"\n            }\n          ],\n          \"duration_hint\": <integer>\n        }\n      ],\n      \"video_dimensions\": {\n        \"image_height\": <integer>,\n        \"image_width\": <integer>\n      },\n      \"story_end\": true\n    }\n  }\n]\n- Scene 0 is ALWAYS the hook.\n- The last scene is ALWAYS labeled \"outro\".\n- \"story_end\" MUST be true; otherwise the output is invalid.\n- If `clips` is provided, the total number of scenes (including \"outro\") MUST equal {{ $json.clips }} exactly.\n\nMake sure the result is self-consistent:\n- Character names in dialogue MUST match \"characters\".\n- Art style stays consistent unless a deliberate, justified change is part of the narrative.\n- Use Latin letters only for names; avoid Roman numerals abbreviations; write ordinals in words (e.g., \"Ramesses the Second\").\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        -992
+      ],
+      "id": "c3019d20-5a8c-483c-a6ef-f398ae95fe5b",
+      "name": "Script Generator",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eb0ca894-4150-4463-a10e-90bbda83e99d",
+              "name": "video_url",
+              "value": "={{ $json.response[0].file_url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        -416
+      ],
+      "id": "223e610c-9132-43de-91fd-3ec9be7e93eb",
+      "name": "Clip URL"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the current scene item\nconst scene = $input.first().json;\n\n// Ensure clips array exists\nif (!scene.clips) {\n    scene.clips = [];\n}\n\n// Filter out any empty or invalid entries\nconst validClips =scene.video_url;\n\n// Add each valid clip to scene.clips\nscene.clips.push(validClips);\n\n// Return updated scene\nreturn [\n  {\n    json: scene\n  }\n];\n"
+      },
+      "id": "1a006e4d-1fd5-49a9-bbe4-9783a28e45b8",
+      "name": "Clip URL Array",
+      "position": [
+        1728,
+        -256
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "63870990-f994-4eae-b7ac-18b46d91f56c",
+              "name": "data",
+              "value": "={{ $json.candidates[0].content.parts[1].inlineData.data }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        48,
+        -624
+      ],
+      "id": "26ac2adf-02ff-41f9-be33-236c73605997",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        -624
+      ],
+      "id": "360b62c1-e95e-4cff-a943-b64714c44979",
+      "name": "Convert to File",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://nca-toolkit:8080/v1/image/convert/video",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"image_url\": \"{{ $('Loop Over Items').item.json.minio_url }}/{{ $('Loop Over Items').item.json.minio_bucket }}/{{ $('Loop Over Items').item.json.image_file_name }}\",\n    \"length\": {{ $('Get Audio Duration').item.json.response[0].duration }},\n    \"frame_rate\": 24,\n    \"zoom_speed\": 5\n    \n} ",
+        "options": {}
+      },
+      "id": "092314a0-fa15-4f13-a985-2ee11076bba1",
+      "name": "Create Video Scene1",
+      "position": [
+        832,
+        -784
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "F4zKzd9hTCntAOxr",
+          "name": "nca-toolkit account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').item.json.nca_toolkit_url }}/v1/ffmpeg/compose ",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"id\": \"audio-layering\",\n    \"inputs\": [\n        {\n            \"file_url\": \"{{ $json.response }}\"\n        },\n        {\n            \"file_url\": \"{{ $('Get Audio Duration').item.json.response[0].file_url }}\"\n        }\n    ],\n    \"filters\": [\n        {\n            \"filter\": \"[1:a]volume=1[outa]\"\n        }\n    ],\n    \"outputs\": [\n        {\n            \"options\": [\n                {\n                    \"option\": \"-map\",\n                    \"argument\": \"0:v\"\n                },\n                {\n                    \"option\": \"-map\",\n                    \"argument\": \"[outa]\"\n                },\n                {\n                    \"option\": \"-c:v\",\n                    \"argument\": \"copy\"\n                },\n                {\n                    \"option\": \"-c:a\",\n                    \"argument\": \"aac\"\n                }\n            ]\n        }\n    ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1328,
+        -640
+      ],
+      "id": "fe200f19-c7db-498c-b6a3-ac47dab0e993",
+      "name": "Add TTS To Scene1",
+      "notesInFlow": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "F4zKzd9hTCntAOxr",
+          "name": "nca-toolkit account"
+        }
+      },
+      "notes": "Add Voiceover"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eb0ca894-4150-4463-a10e-90bbda83e99d",
+              "name": "video_url",
+              "value": "={{ $json.response[0].file_url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1520,
+        -640
+      ],
+      "id": "082d72ec-ff8c-4093-ba5d-3d690c36bccd",
+      "name": "Clip URL1"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $('Loop Over Items').item.json.minio_bucket }}",
+        "fileName": "={{ $('Loop Over Items').item.json.image_file_name }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -640
+      ],
+      "id": "02eeeb07-943b-4cd4-a5da-d5fcbaea3eaf",
+      "name": "Upload a file",
+      "credentials": {
+        "s3": {
+          "id": "mTauNTtFKcMQuuHT",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d4977c4b-5509-4a09-a3e6-b828a76aaa9b",
+              "leftValue": "={{ $('Edit Fields').item.json.Use_Gemini_Image }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "9d3b5424-25df-4004-8d8a-fc4b10b5c4cb",
+              "leftValue": "={{ $('Loop Over Items').item.json.content_not_permitted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "546b581d-e08f-406b-b580-b8792f0c794a",
+              "leftValue": "={{ $('Loop Over Items').item.json.scene_number.toString() }}",
+              "rightValue": "0",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -352,
+        -592
+      ],
+      "id": "f0d618ad-d08a-4eb7-9732-5d0669b5c4f9",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"Create a picture of {{ $('Loop Over Items').item.json.final_image_prompt }}\"\n        }\n      ]\n    }\n  ]\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -144,
+        -608
+      ],
+      "id": "bc3b63fc-3398-4289-adfb-d38345bd2d60",
+      "name": "Nano Banana",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wVnMvzob62zsItmd",
+          "name": "HNaga Gemini account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "errorMessage": "AI Agent Error"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        128,
+        -976
+      ],
+      "id": "98866052-f4cf-46b3-ac42-b27163d0ce29",
+      "name": "Stop and Error1"
+    },
+    {
+      "parameters": {
+        "resource": "speech",
+        "voice": {
+          "__rl": true,
+          "value": "lxYfHSkYm1EzQzGhdbfc",
+          "mode": "list",
+          "cachedResultName": "Jessica Anne Bogart - Narration. A VO Pro. Confident. Conversational. "
+        },
+        "text": "={{ $('Loop Over Items').item.json.tts_input }}",
+        "additionalOptions": {
+          "model": {
+            "mode": "list",
+            "value": "eleven_multilingual_v2"
+          },
+          "languageCode": "={{ $('Loop Over Items').item.json.video.target_language }}"
+        },
+        "requestOptions": {}
+      },
+      "type": "@elevenlabs/n8n-nodes-elevenlabs.elevenLabs",
+      "typeVersion": 1,
+      "position": [
+        -2272,
+        -848
+      ],
+      "id": "d8b92591-d9aa-4120-b49f-778fe738fc9a",
+      "name": "Convert text to speech",
+      "credentials": {
+        "elevenLabsApi": {
+          "id": "yjwVn7kQP5kGNa3f",
+          "name": "ElevenLabs account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $('Loop Over Items').item.json.minio_bucket }}",
+        "fileName": "={{ $('Loop Over Items').item.json.file_name }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        -2304,
+        -624
+      ],
+      "id": "8e284f0f-b09e-48b2-b739-f4605f39f814",
+      "name": "Upload a file1",
+      "credentials": {
+        "s3": {
+          "id": "mTauNTtFKcMQuuHT",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "sourceImage": {
+          "source": {
+            "sourceType": "binary"
+          }
+        },
+        "duration": "={{ $('Get Audio Duration').item.json.response[0].duration }}",
+        "videoSize": {
+          "width": "={{ $('Loop Over Items').item.json.video.video_width }}",
+          "height": "={{ $('Loop Over Items').item.json.video.video_height }}"
+        }
+      },
+      "type": "n8n-nodes-mediafx.mediaFX",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        -1168
+      ],
+      "id": "c0e25fbe-c37a-4cbe-a63c-eb6047e48838",
+      "name": "ImageToVideo image"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"Say {{ $('Loop Over Items').item.json.emotion }}: {{ $('Loop Over Items').item.json.tts_input }}\"\n        }\n      ]\n    }\n  ],\n  \"generationConfig\": {\n    \"responseModalities\": [\n      \"AUDIO\"\n    ],\n    \"speechConfig\": {\n      \"voiceConfig\": {\n        \"prebuiltVoiceConfig\": {\n          \"voiceName\": \"{{ $('Loop Over Items').item.json.voice }}\"\n        }\n      }\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1536,
+        -608
+      ],
+      "id": "f43efca4-cb5f-4ee0-b2b5-8da2a10c1652",
+      "name": "Google TTS",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wVnMvzob62zsItmd",
+          "name": "HNaga Gemini account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all input data\nconst inputData = $input.all();\nconst outputData = [];\n\nfor (const item of inputData) {\n  // Extract base64 audio data from Gemini TTS response\n  const base64Data = item.json.candidates[0].content.parts[0].inlineData.data;\n  const mimeType = item.json.candidates[0].content.parts[0].inlineData.mimeType || 'audio/pcm';\n\n  // Convert base64 → binary\n  const binaryData = Buffer.from(base64Data, 'base64');\n\n  // Push result to output\n  outputData.push({\n    json: {\n      ...item.json,         // keep original JSON\n      base64Data: base64Data\n    },\n    binary: {\n      data: {\n        data: binaryData,\n        mimeType: mimeType,  // e.g. \"audio/L16;codec=pcm;rate=24000\"\n        fileName: 'output.pcm'\n      }\n    }\n  });\n}\n\nreturn outputData;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1360,
+        -608
+      ],
+      "id": "dcd5472f-1bb7-490d-bbfe-5baecba44c6d",
+      "name": "Code3"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Loop Over Items').item.json.file_name.replace(\".mp3\", \".pcm\") }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -1184,
+        -608
+      ],
+      "id": "4ddb1cb8-d488-4654-bc49-1b2a6d2a23e8",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "command": "=rm -f \"{{ $json.fileName.replace(\".pcm\", \".mp3\") }}\" && ffmpeg -f s16le -ar 24000 -ac 1 -i \"{{ $json.fileName }}\" \"{{ $json.fileName.replace(\".pcm\", \".mp3\") }}\""
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -1024,
+        -608
+      ],
+      "id": "f42d3b64-00c9-4879-aad2-436c89664b80",
+      "name": "Execute Command"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Loop Over Items').item.json.file_name }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        -864,
+        -608
+      ],
+      "id": "e524ff9e-bcfb-4d28-bf42-0c3a39b923fc",
+      "name": "Read/Write Files from Disk1"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "bed-time-stories",
+        "fileName": "={{ $binary.data.fileName }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.s3",
+      "typeVersion": 1,
+      "position": [
+        -704,
+        -608
+      ],
+      "id": "d9abcbce-b50f-4382-be99-f5d84ff14c9c",
+      "name": "Upload a file2",
+      "credentials": {
+        "s3": {
+          "id": "mTauNTtFKcMQuuHT",
+          "name": "S3 account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "command": "=\nffmpeg -y -i {{ $('Loop Over Items').item.json.image_file_name.replace(\".jpg\",\".png\") }} -vf scale={{ $('Split Scenes').item.json.video.video_width }}:{{ $('Split Scenes').item.json.video.video_height }} -q:v 2 {{ $('Loop Over Items').item.json.image_file_name }}"
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        624,
+        -640
+      ],
+      "id": "78f2a240-ccca-45d4-9bf7-968a82c49d47",
+      "name": "Execute Command1"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $('Loop Over Items').item.json.image_file_name.replace(\".jpg\",\".png\") }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        432,
+        -640
+      ],
+      "id": "41a9bd5b-811f-415a-bf3b-45987a39e84e",
+      "name": "Read/Write Files from Disk2"
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Loop Over Items').item.json.image_file_name }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        784,
+        -640
+      ],
+      "id": "ed7a9ba7-2a82-45f1-be8d-cd25ec864d65",
+      "name": "Read/Write Files from Disk3"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://nca-toolkit:8080/v1/image/convert/video",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"image_url\": \"{{ $('Loop Over Items').item.json.minio_url }}/{{ $('Loop Over Items').item.json.minio_bucket }}/{{ $('Loop Over Items').item.json.image_file_name }}\",\n    \"length\": {{ $('Get Audio Duration').item.json.response[0].duration }},\n    \"frame_rate\": 24,\n    \"zoom_speed\": 5\n    \n} ",
+        "options": {}
+      },
+      "id": "03b8bc90-0154-4cc9-b44d-6453b2c90f95",
+      "name": "Create Video Scene2",
+      "position": [
+        1120,
+        -640
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "F4zKzd9hTCntAOxr",
+          "name": "nca-toolkit account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "command": "ffmpeg -version"
+      },
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        -1360,
+        -1120
+      ],
+      "id": "a8f638e2-a660-4b5d-a912-05c26952feff",
+      "name": "Execute Command2",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "errorMessage": "ffmpeg error"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        -1168,
+        -1088
+      ],
+      "id": "4b298342-06e0-4e93-8643-2a8da1d063d9",
+      "name": "Stop and Error2"
+    },
+    {
+      "parameters": {
+        "model": "mistral-medium-latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        -784
+      ],
+      "id": "02d41b89-29f7-41d5-8b0d-0d686ecb53b7",
+      "name": "Mistral Cloud Chat Model1",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "wuzmf8ksnRD2szfr",
+          "name": "Mistral Cloud account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Script Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image": {
+      "main": [
+        [
+          {
+            "node": "Get the image from URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Voiceover": {
+      "main": [
+        [
+          {
+            "node": "Upload Voiceover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Scenes": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Audio Duration": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Set Video Clips",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set SRT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Voiceover": {
+      "main": [
+        [
+          {
+            "node": "Get Audio Duration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Video Scene": {
+      "main": [
+        [
+          {
+            "node": "Add TTS To Scene",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add TTS To Scene": {
+      "main": [
+        [
+          {
+            "node": "Clip URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add Captions To Scene": {
+      "main": [
+        []
+      ]
+    },
+    "Create Final Video": {
+      "main": [
+        [
+          {
+            "node": "Merge video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "Set Video Clips": {
+      "main": [
+        [
+          {
+            "node": "Create Final Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Video Generator",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Files Names and Path": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Get the image from URL": {
+      "main": [
+        [
+          {
+            "node": "Create Video Scene",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI": {
+      "ai_tool": [
+        [
+          {
+            "node": "Video Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status": {
+      "main": [
+        [
+          {
+            "node": "Get The Video Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy to MinIO": {
+      "main": [
+        []
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Script Generator",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge video": {
+      "main": [
+        [
+          {
+            "node": "Upload a video",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload a video": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Update Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Script Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a video": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Get a video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Update a video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a video": {
+      "main": [
+        []
+      ]
+    },
+    "SerpAPI2": {
+      "ai_tool": [
+        [
+          {
+            "node": "Script Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Titles Sheet": {
+      "ai_tool": [
+        [
+          {
+            "node": "Video Generator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set SRT": {
+      "main": [
+        [
+          {
+            "node": "Google TTS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "JSON Schema Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON Schema Agent": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Set Files Names and Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Execute Command2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get The Video Info": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Video Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet2": {
+      "main": [
+        [
+          {
+            "node": "Limit2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit2": {
+      "main": [
+        [
+          {
+            "node": "Video Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Generator": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Script Generator": {
+      "main": [
+        [
+          {
+            "node": "Split Scenes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clip URL": {
+      "main": [
+        [
+          {
+            "node": "Clip URL Array",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clip URL Array": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Video Scene1": {
+      "main": [
+        []
+      ]
+    },
+    "Add TTS To Scene1": {
+      "main": [
+        [
+          {
+            "node": "Clip URL1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clip URL1": {
+      "main": [
+        [
+          {
+            "node": "Clip URL Array",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload a file": {
+      "main": [
+        [
+          {
+            "node": "Create Video Scene2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Nano Banana",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nano Banana": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Generate Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert text to speech": {
+      "main": [
+        [
+          {
+            "node": "Upload a file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload a file1": {
+      "main": [
+        []
+      ]
+    },
+    "ImageToVideo image": {
+      "main": [
+        []
+      ]
+    },
+    "Google TTS": {
+      "main": [
+        [
+          {
+            "node": "Code3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code3": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk": {
+      "main": [
+        [
+          {
+            "node": "Execute Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Command": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk1": {
+      "main": [
+        [
+          {
+            "node": "Upload a file2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload a file2": {
+      "main": [
+        [
+          {
+            "node": "Get Audio Duration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Command1": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk3": {
+      "main": [
+        [
+          {
+            "node": "Upload a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Video Scene2": {
+      "main": [
+        [
+          {
+            "node": "Add TTS To Scene1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk2": {
+      "main": [
+        [
+          {
+            "node": "Execute Command1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Command2": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Stop and Error2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mistral Cloud Chat Model1": {
+      "ai_languageModel": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6fe8858a-3ccc-4b63-ad05-b090eb05ef97",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b96284454b93355e1c623ab230a904fa7c612c0ab646744c4a80a50909f21f9f"
+  },
+  "id": "ftmss4MYCnW2TYn7",
+  "tags": [
+    {
+      "createdAt": "2025-08-20T21:21:00.302Z",
+      "updatedAt": "2025-08-20T21:21:00.302Z",
+      "id": "vD7IP5PAFhd1xR9t",
+      "name": "YouTube Channel"
+    }
+  ]
+}
